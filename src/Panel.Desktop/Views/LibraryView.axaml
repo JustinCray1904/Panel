@@ -1,0 +1,244 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PanelApp.Desktop.Views.LibraryView">
+  <UserControl.Resources>
+    <DataTemplate x:Key="CardTemplate">
+      <StackPanel Width="{Binding CardWidth}" Spacing="6" Background="Transparent">
+        <Grid Height="{Binding CoverHeight}">
+          <!-- peeking cards behind a series stack -->
+          <Border IsVisible="{Binding IsStack}" Margin="8,8,0,0" Background="#262A32" BorderBrush="#000000" BorderThickness="2" CornerRadius="4"/>
+          <Border IsVisible="{Binding IsStack}" Margin="4,4,4,4" Background="#2E343E" BorderBrush="#000000" BorderThickness="2" CornerRadius="4"/>
+          <Border Margin="0,0,8,8" CornerRadius="4" ClipToBounds="True" BorderBrush="#000000" BorderThickness="2" Background="#1B1E24">
+            <Grid>
+              <Image Source="{Binding Cover}" Stretch="UniformToFill"/>
+              <TextBlock Text="{Binding Title}" IsVisible="{Binding NoCover}" TextWrapping="Wrap" TextAlignment="Center"
+                         VerticalAlignment="Center" Margin="10" Foreground="#9A9A94" FontSize="12"/>
+              <ProgressBar Classes="cover" VerticalAlignment="Bottom" Minimum="0" Maximum="1" Value="{Binding Progress}" IsVisible="{Binding ShowProgress}"/>
+              <Ellipse IsVisible="{Binding IsUnread}" Width="13" Height="13" Fill="#C23B2E" Stroke="#000000" StrokeThickness="2"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7"/>
+              <Border IsVisible="{Binding IsRead}" Background="#2C4A6E" BorderBrush="#000000" BorderThickness="2" CornerRadius="10"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Padding="5,0">
+                <TextBlock Text="✓" FontSize="12" FontWeight="Bold" Foreground="#F3EFE6"/>
+              </Border>
+              <Border IsVisible="{Binding IsStack}" Background="#C23B2E" BorderBrush="#000000" BorderThickness="2" CornerRadius="11"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Padding="8,1">
+                <TextBlock Text="{Binding BadgeText}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"/>
+              </Border>
+              <TextBlock IsVisible="{Binding IsFavorite}" Text="★" FontSize="16" Foreground="#F1B93A"
+                         HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7,3"/>
+              <Border IsVisible="{Binding IsCorrupt}" Background="#C23B2E" CornerRadius="4" Padding="8,3"
+                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="! Can't open" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+        <StackPanel Spacing="1" Margin="2,0,8,0">
+          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#F3EFE6"/>
+          <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#9A9A94" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <!-- Selected comic's cover, blurred, as the backdrop (two layers so it can crossfade) -->
+    <Image x:Name="BackA" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
+      <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Image.Transitions>
+    </Image>
+    <Image x:Name="BackB" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
+      <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Image.Transitions>
+    </Image>
+    <Rectangle IsHitTestVisible="False">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#D9121417" Offset="0"/>
+          <GradientStop Color="#F2121417" Offset="1"/>
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+
+    <Grid ColumnDefinitions="240,*,Auto">
+      <!-- ============ Sidebar ============ -->
+      <Border Grid.Column="0" Background="#EB1B1E24" BorderBrush="#2B2F37" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Margin="16,16,16,10" Spacing="10">
+            <Image Source="avares://Panel/Assets/icon-256.png" Width="34" Height="34"/>
+            <TextBlock Text="panel" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Foreground="#F3EFE6"/>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Margin="8,4,8,8" Spacing="2">
+            <Button Classes="nav" Classes.active="{Binding IsHome}" Command="{Binding GoHomeCommand}" Content="Home"/>
+            <Button Classes="nav" Classes.active="{Binding IsAll}" Command="{Binding GoAllCommand}" Content="All comics"/>
+          </StackPanel>
+          <Grid Grid.Row="2" RowDefinitions="Auto,*">
+            <TextBlock Text="FOLDERS" Classes="section" Margin="18,8,0,6"/>
+            <TreeView Grid.Row="1" Margin="6,0" Background="Transparent" ItemsSource="{Binding ShelfTree}"
+                      SelectedItem="{Binding SelectedShelfNode, Mode=TwoWay}">
+              <TreeView.Styles>
+                <Style Selector="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/></Style>
+              </TreeView.Styles>
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate ItemsSource="{Binding Children}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Foreground="#F3EFE6"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CountText}" Foreground="#9A9A94" FontSize="11" Margin="8,2,4,0"/>
+                  </Grid>
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </Grid>
+          <StackPanel Grid.Row="3" Margin="10" Spacing="6">
+            <Button Classes="primary" Content="+ Add folder" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Classes="pill" Content="Open a file…" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Classes="ghost" Content="Settings" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ============ Main content ============ -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
+        <!-- header: breadcrumbs, search, sort, size, select -->
+        <Grid Grid.Row="0" Margin="22,16,22,6" ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+          <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="›" IsVisible="{Binding ShowSeparator}" Foreground="#9A9A94" VerticalAlignment="Center" Margin="2,0"/>
+                  <Button Classes="crumb" Content="{Binding Text}"
+                          Command="{Binding $parent[ItemsControl].DataContext.NavigateCrumbCommand}" CommandParameter="{Binding}"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBox x:Name="SearchBox" Grid.Column="1" Width="220" Watermark="Search comics…" Text="{Binding Search, Mode=TwoWay}" Margin="8,0"/>
+          <ComboBox Grid.Column="2" Width="150" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" Margin="0,0,8,0">
+            <ComboBoxItem>Sort: Title</ComboBoxItem>
+            <ComboBoxItem>Sort: Recently read</ComboBoxItem>
+            <ComboBoxItem>Sort: Date added</ComboBoxItem>
+            <ComboBoxItem>Sort: Progress</ComboBoxItem>
+          </ComboBox>
+          <Slider Grid.Column="3" Width="96" Minimum="110" Maximum="260" Value="{Binding ThumbSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Cover size"/>
+          <ToggleButton Grid.Column="4" Content="Select" IsChecked="{Binding SelectMode, Mode=TwoWay}" Margin="8,0,0,0" ToolTip.Tip="Click covers to select several"/>
+        </Grid>
+
+        <!-- status filter pills -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="22,4,22,6">
+          <Button Classes="pill" Classes.active="{Binding IsFilterAll}" Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
+          <Button Classes="pill" Classes.active="{Binding IsFilterUnread}" Content="Unread" Command="{Binding SetFilterCommand}" CommandParameter="Unread"/>
+          <Button Classes="pill" Classes.active="{Binding IsFilterInProgress}" Content="In progress" Command="{Binding SetFilterCommand}" CommandParameter="InProgress"/>
+          <Button Classes="pill" Classes.active="{Binding IsFilterRead}" Content="Read" Command="{Binding SetFilterCommand}" CommandParameter="Read"/>
+          <Button Classes="pill" Classes.active="{Binding IsFilterFavorites}" Content="Favorites" Command="{Binding SetFilterCommand}" CommandParameter="Favorites"/>
+        </StackPanel>
+
+        <!-- scan / lookup status -->
+        <Grid Grid.Row="2" Margin="22,0,22,4" IsVisible="{Binding IsScanning}" ColumnDefinitions="Auto,*">
+          <TextBlock Text="{Binding StatusText}" Classes="muted" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+          <ProgressBar Grid.Column="1" IsIndeterminate="True" Height="3" MinHeight="0" Foreground="#F1B93A"/>
+        </Grid>
+
+        <Grid Grid.Row="3">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="22,6,22,100" Spacing="12">
+              <StackPanel IsVisible="{Binding ShowContinue}" Spacing="8">
+                <TextBlock Text="CONTINUE READING" Classes="section"/>
+                <ListBox x:Name="ContinueList" Classes="cards" ItemsSource="{Binding ContinueCards}" ItemTemplate="{StaticResource CardTemplate}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="Single">
+                  <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                </ListBox>
+              </StackPanel>
+
+              <TextBlock Text="{Binding Heading}" Classes="h1" Margin="0,6,0,0"/>
+              <ListBox x:Name="CardList" Classes="cards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}"
+                       SelectionMode="{Binding ListSelectionMode}"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+              </ListBox>
+              <Button Classes="pill" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" HorizontalAlignment="Center"/>
+
+              <StackPanel IsVisible="{Binding ShowOnboarding}" HorizontalAlignment="Center" Margin="0,70,0,0" Spacing="12">
+                <Image Source="avares://Panel/Assets/icon-256.png" Width="110" Height="110"/>
+                <TextBlock Text="Your shelf is empty" Classes="h1" HorizontalAlignment="Center"/>
+                <TextBlock Text="Add a folder of comics and Panel organises it into shelves for you." Classes="muted" HorizontalAlignment="Center"/>
+                <Button Classes="primary" Content="Add a folder" Command="{Binding AddFolderCommand}" HorizontalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel IsVisible="{Binding ShowNoMatches}" HorizontalAlignment="Center" Margin="0,60,0,0" Spacing="6">
+                <TextBlock Text="Nothing here" Classes="h1" HorizontalAlignment="Center"/>
+                <TextBlock Text="No comics match this view. Try another filter or search." Classes="muted" HorizontalAlignment="Center"/>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- batch action bar -->
+          <Border IsVisible="{Binding HasSelection}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18"
+                  Background="#F21B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="10" Padding="12,8" BoxShadow="0 8 28 0 #AA000000">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#F1B93A"/>
+              <WrapPanel MaxWidth="760" Orientation="Horizontal">
+                <Button Classes="ghost" Content="Mark read" Command="{Binding MarkReadCommand}"/>
+                <Button Classes="ghost" Content="Mark unread" Command="{Binding MarkUnreadCommand}"/>
+                <Button Classes="ghost" Content="Reset progress" Command="{Binding ResetProgressCommand}"/>
+                <Button Classes="ghost" Content="Favorite" Command="{Binding FavoriteCommand}"/>
+                <Button Classes="ghost" Content="Unfavorite" Command="{Binding UnfavoriteCommand}"/>
+                <Button Classes="ghost" Content="Manga (RTL)" Command="{Binding SetRtlCommand}"/>
+                <Button Classes="ghost" Content="Comic (LTR)" Command="{Binding SetLtrCommand}"/>
+                <Button Classes="ghost" Content="Auto direction" Command="{Binding SetAutoDirectionCommand}"/>
+                <Button Classes="ghost" Content="Fetch titles online" Command="{Binding FetchOnlineSelectedCommand}"/>
+                <Button Classes="ghost" Content="Refresh covers" Command="{Binding RegenerateThumbnailsCommand}"/>
+                <Button Classes="ghost" Content="Remove from library" Command="{Binding RemoveFromLibraryCommand}"/>
+                <Button Classes="danger" Content="Delete from disk" Command="{Binding DeleteFromDiskCommand}"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <!-- ============ Details drawer ============ -->
+      <Border Grid.Column="2" Width="330" IsVisible="{Binding DrawerOpen}" Background="#F21B1E24" BorderBrush="#2B2F37" BorderThickness="1,0,0,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="18" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="DETAILS" Classes="section" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Classes="ghost" Content="Close" Command="{Binding CloseDrawerCommand}"/>
+            </Grid>
+            <Border HorizontalAlignment="Center" BorderBrush="#000000" BorderThickness="2" CornerRadius="4" ClipToBounds="True">
+              <Image Source="{Binding DrawerCover}" Height="250" Stretch="Uniform"/>
+            </Border>
+            <TextBlock Text="{Binding DrawerTitle}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Foreground="#F3EFE6"/>
+            <Button Classes="primary" Content="{Binding DrawerResumeText}" Command="{Binding DrawerResumeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Classes="pill" IsVisible="{Binding DrawerHasProgress}" Content="Start from page 1" Command="{Binding DrawerStartOverCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
+            <TextBlock Text="TITLE" Classes="section" Margin="0,8,0,0"/>
+            <TextBlock IsVisible="{Binding DrawerNoTitle}" Foreground="#F1B93A" FontSize="12" TextWrapping="Wrap"
+                       Text="No title was found in this file. Give it one:"/>
+            <TextBox Text="{Binding DrawerTitleEdit, Mode=TwoWay}" Watermark="Set a title"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Classes="pill" Content="Save title" Command="{Binding SaveTitleCommand}"/>
+              <Button Classes="pill" Content="Fetch online" Command="{Binding DrawerFetchOnlineCommand}"/>
+            </StackPanel>
+
+            <TextBlock Text="FILE" Classes="section" Margin="0,8,0,0"/>
+            <TextBlock Text="{Binding DrawerInfo}" Foreground="#CFCBC0" FontSize="12" TextWrapping="Wrap"/>
+
+            <TextBlock Text="BOOKMARKS" Classes="section" Margin="0,8,0,0"/>
+            <TextBlock Text="No bookmarks yet. Press B while reading." Classes="muted" FontSize="12" IsVisible="{Binding !HasBookmarks}"/>
+            <ItemsControl ItemsSource="{Binding DrawerBookmarks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Display}"
+                            Command="{Binding $parent[ItemsControl].DataContext.GoBookmarkCommand}" CommandParameter="{Binding}"/>
+                    <Button Grid.Column="1" Classes="ghost" Content="✕"
+                            Command="{Binding $parent[ItemsControl].DataContext.DeleteBookmarkCommand}" CommandParameter="{Binding}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

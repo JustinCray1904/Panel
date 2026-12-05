@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PanelApp.Desktop.Views.PromptCard">
+  <Border Classes="promptCard" MinWidth="380" MaxWidth="520" Background="#1B1E24" BorderBrush="#000000"
+          BorderThickness="2" CornerRadius="8" BoxShadow="0 12 40 0 #AA000000">
+    <Grid RowDefinitions="Auto,*">
+      <Border Height="5" Background="{Binding AccentBrush}" CornerRadius="6,6,0,0"/>
+      <StackPanel Grid.Row="1" Margin="22,16,22,18" Spacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Foreground="#F3EFE6"/>
+        <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" Foreground="#CFCBC0" LineHeight="20"/>
+        <TextBox x:Name="InputBox" Text="{Binding InputText, Mode=TwoWay}" Watermark="{Binding InputWatermark}" IsVisible="{Binding ShowInput}"/>
+        <CheckBox Content="{Binding CheckboxText}" IsChecked="{Binding CheckboxValue, Mode=TwoWay}" IsVisible="{Binding ShowCheckbox}"/>
+        <ItemsControl ItemsSource="{Binding Buttons}" HorizontalAlignment="Right" Margin="0,4,0,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Content="{Binding Text}" Classes="ghost" Classes.primary="{Binding IsPrimary}" Classes.danger="{Binding IsDanger}"
+                      Command="{Binding $parent[ItemsControl].DataContext.CompleteCommand}" CommandParameter="{Binding}"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

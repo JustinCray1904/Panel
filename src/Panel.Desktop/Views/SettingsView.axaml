@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PanelApp.Desktop.Views.SettingsView">
+  <Grid>
+    <Border Background="#B3000000"/>
+    <Border Width="580" MaxHeight="660" HorizontalAlignment="Center" VerticalAlignment="Center"
+            Background="#1B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="10">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26" Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Settings" Classes="h1"/>
+            <Button Grid.Column="1" Classes="ghost" Content="Close" Command="{Binding CloseCommand}"/>
+          </Grid>
+
+          <TextBlock Text="TITLES" Classes="section" Margin="0,6,0,0"/>
+          <ToggleSwitch Content="Look up titles online" OnContent="" OffContent="" IsChecked="{Binding OnlineEnabled, Mode=TwoWay}"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
+                     Text="Off by default. When on, only series and file names are sent to Google Books to find nicer titles. Results are cached, so nothing is fetched twice. Panel works fully offline either way."/>
+          <ToggleSwitch Content="Look up automatically for files with no title" OnContent="" OffContent="" IsChecked="{Binding AutoOnline, Mode=TwoWay}"/>
+          <ToggleSwitch Content="Tell me when I'm offline" OnContent="" OffContent="" IsChecked="{Binding ShowOfflineNotice, Mode=TwoWay}"/>
+
+          <TextBlock Text="READER" Classes="section" Margin="0,6,0,0"/>
+          <ToggleSwitch Content="Page-turn fade" OnContent="" OffContent="" IsChecked="{Binding PageAnimation, Mode=TwoWay}"/>
+
+          <TextBlock Text="LIBRARY FOLDERS" Classes="section" Margin="0,6,0,0"/>
+          <ItemsControl ItemsSource="{Binding Sources}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#F3EFE6"/>
+                  <Button Grid.Column="1" Classes="ghost" Content="Remove"
+                          Command="{Binding $parent[ItemsControl].DataContext.RemoveSourceCommand}" CommandParameter="{Binding}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="pill" Content="Rescan all folders" Command="{Binding RescanAllCommand}" HorizontalAlignment="Left"/>
+
+          <TextBlock Text="ABOUT" Classes="section" Margin="0,6,0,0"/>
+          <TextBlock Text="{Binding VersionText}" Foreground="#F3EFE6"/>
+          <TextBlock Text="{Binding DataFolder, StringFormat='Data folder: {0}'}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

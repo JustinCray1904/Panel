@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS8618;CS8601;CS8602;CS8603;CS8604;CS8625;CS1998;NU1701;MVVMTK0045;MVVMTK0034</NoWarn>
+    <Version>1.0.0</Version>
+    <Company>Panel</Company>
+    <Product>Panel</Product>
+  </PropertyGroup>
+</Project>

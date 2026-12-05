@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PanelApp.Desktop.ViewModels"
+        xmlns:v="using:PanelApp.Desktop.Views"
+        x:Class="PanelApp.Desktop.Views.MainWindow"
+        Title="Panel" Width="1280" Height="800" MinWidth="980" MinHeight="620"
+        Background="#121417" Icon="/Assets/icon-256.png"
+        DragDrop.AllowDrop="True">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:PromptViewModel">
+      <v:PromptCard/>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid>
+    <!-- Everything lives in this one window: library, reader, settings, prompts. -->
+    <Grid IsVisible="{Binding !IsReaderOpen}">
+      <v:LibraryView x:Name="LibraryHost" DataContext="{Binding Library}"/>
+    </Grid>
+    <Grid IsVisible="{Binding IsReaderOpen}">
+      <v:ReaderView x:Name="ReaderHost" DataContext="{Binding Reader}"/>
+    </Grid>
+    <Grid IsVisible="{Binding IsSettingsOpen}">
+      <v:SettingsView DataContext="{Binding SettingsVm}"/>
+    </Grid>
+
+    <!-- custom prompts: info cards float at the bottom; confirmations dim the window -->
+    <Grid IsVisible="{Binding HasPrompt}">
+      <Rectangle Fill="#A6000000" IsVisible="{Binding Prompt.IsModal}"/>
+      <ContentControl Content="{Binding Prompt}" HorizontalAlignment="Center" VerticalAlignment="{Binding Prompt.CardAlignment}"/>
+    </Grid>
+  </Grid>
+</Window>
