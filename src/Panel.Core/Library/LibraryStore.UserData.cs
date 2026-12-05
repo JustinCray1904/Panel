@@ -88,7 +88,7 @@ public sealed partial class LibraryStore
             EnsureUser(c.FileHash);
             _db.Exec("UPDATE userdata SET user_title=$t WHERE file_hash=$h", ("$t", title), ("$h", c.FileHash));
         }
-        foreach (var d in SameHash(c.FileHash).Append(c)) { d.UserTitle = title; d.RefreshTitle(Settings.OnlineEnabled); }
+        foreach (var d in SameHash(c.FileHash).Append(c)) { d.UserTitle = title; d.RefreshTitle(Settings); }
     }
 
     public void SetOnlineTitle(ComicRecord c, string? title)
@@ -97,7 +97,7 @@ public sealed partial class LibraryStore
         var now = DateTime.UtcNow;
         _db.Exec("UPDATE userdata SET online_title=$t, online_checked_utc=$n WHERE file_hash=$h",
             ("$t", title), ("$n", now.ToString("o")), ("$h", c.FileHash));
-        foreach (var d in SameHash(c.FileHash)) { d.OnlineTitle = title; d.OnlineCheckedUtc = now; d.RefreshTitle(Settings.OnlineEnabled); }
+        foreach (var d in SameHash(c.FileHash)) { d.OnlineTitle = title; d.OnlineCheckedUtc = now; d.RefreshTitle(Settings); }
     }
 
     // ------------------------------------------------------------------ removal
@@ -198,7 +198,7 @@ public sealed partial class LibraryStore
             c.IsMangaMeta = info?.IsMangaRtl ?? false;
         }
         catch { }
-        c.RefreshTitle(Settings.OnlineEnabled);
+        c.RefreshTitle(Settings);
         return c;
     }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,6 +11,9 @@ namespace PanelApp.Desktop.Views;
 
 public partial class MainWindow : Window
 {
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
     MainViewModel? VM => DataContext as MainViewModel;
     bool _hooked;
 
@@ -19,6 +23,23 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        Opened += (_, _) => ApplyDarkTitleBar();
+    }
+
+    /// <summary>Dark caption bar (and ink-coloured on Windows 11) so the window frame matches the app.</summary>
+    void ApplyDarkTitleBar()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            var h = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            if (h == IntPtr.Zero) return;
+            int dark = 1, caption = 0x00171412, text = 0x00E6EFF3;
+            DwmSetWindowAttribute(h, 20, ref dark, sizeof(int));      // immersive dark mode
+            DwmSetWindowAttribute(h, 35, ref caption, sizeof(int));   // caption colour (Windows 11)
+            DwmSetWindowAttribute(h, 36, ref text, sizeof(int));      // caption text colour (Windows 11)
+        }
+        catch { }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

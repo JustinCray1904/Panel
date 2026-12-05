@@ -41,6 +41,9 @@ public sealed class PageSurface : Control
     bool _pressed, _dragging;
     Point _pressPoint, _lastPoint;
     DateTime _lastWheelTurn = DateTime.MinValue;
+    double? _target;                 // where an eased scroll is heading
+    DispatcherTimer? _anim;
+    const double MaxColumn = 980;    // vertical-scroll pages sit in a centred reading column
 
     static readonly IBrush PlaceholderBrush = new SolidColorBrush(Color.FromArgb(34, 128, 128, 128));
     static readonly IBrush ErrorBrush = new SolidColorBrush(Color.FromRgb(200, 90, 80));
@@ -61,6 +64,7 @@ public sealed class PageSurface : Control
     {
         if (_store != null && _changedHandler != null) _store.Changed -= _changedHandler;
         _store = store;
+        _target = null;
         _zoom = 1; _reset = ResetTarget.Top; _dimsSeen = -1; _anchorValid = false; _reportedPage = -1;
         _lastKeep = Array.Empty<int>();
         _panX = 0; _panY = 0;
@@ -74,7 +78,7 @@ public sealed class PageSurface : Control
 
     public void Configure(PageLayout layout, FitMode fit, ReadDirection dir)
     {
-        if (layout != _layout) { _zoom = 1; _reset = ResetTarget.Top; _anchorValid = false; _reportedPage = -1; _panX = 0; _panY = 0; }
+        if (layout != _layout) { _target = null; _zoom = 1; _reset = ResetTarget.Top; _anchorValid = false; _reportedPage = -1; _panX = 0; _panY = 0; }
         _layout = layout; _fit = fit; _dir = dir;
         InvalidateVisual();
     }
@@ -87,13 +91,13 @@ public sealed class PageSurface : Control
 
     public void ResetView(ResetTarget target)
     {
-        _zoom = 1; _reset = target;
+        _target = null; _zoom = 1; _reset = target;
         InvalidateVisual();
     }
 
     public void ScrollToPage(int page, double frac = 0)
     {
-        _pendingScrollPage = page; _pendingScrollFrac = frac;
+        _target = null; _pendingScrollPage = page; _pendingScrollFrac = frac;
         InvalidateVisual();
     }
 
@@ -101,21 +105,43 @@ public sealed class PageSurface : Control
     public double ViewportHeight => Bounds.Height;
 
     // ------------------------------------------------------------------ scrolling / zoom API
+    /// <summary>Eased (smooth) vertical scroll. Returns false when already at the edge / nothing to scroll.</summary>
     public bool ScrollBy(double dy, double dx = 0)
     {
         if (_store == null) return false;
         ComputeLayout(Bounds.Width, Bounds.Height);
-        double oy = _panY, ox = _panX;
-        _panY -= dy; _panX -= dx;
-        ComputeLayout(Bounds.Width, Bounds.Height);
+        if (_contentH <= Bounds.Height + 1) return false;
+        double min = Math.Min(0, Bounds.Height - _contentH);
+        double cur = _target ?? _panY;
+        double next = Math.Clamp(cur - dy, min, 0);
+        if (Math.Abs(next - cur) < 0.5) return false;
+        _target = next;
+        StartAnimation();
+        return true;
+    }
+
+    void StartAnimation()
+    {
+        _anim ??= new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(8) };
+        _anim.Tick -= OnAnimTick;
+        _anim.Tick += OnAnimTick;
+        if (!_anim.IsEnabled) _anim.Start();
+    }
+
+    void OnAnimTick(object? sender, EventArgs e)
+    {
+        if (_target is not double t) { _anim?.Stop(); return; }
+        double d = t - _panY;
+        if (Math.Abs(d) < 0.4) { _panY = t; _target = null; _anim?.Stop(); }
+        else _panY += d * 0.2;
         InvalidateVisual();
-        return Math.Abs(_panY - oy) > 0.5 || Math.Abs(_panX - ox) > 0.5;
     }
 
     public void ZoomAt(Point p, double factor)
     {
         if (_store == null) return;
         ComputeLayout(Bounds.Width, Bounds.Height);
+        _target = null;
         double oldZ = _zoom, nz = Math.Clamp(oldZ * factor, 1.0, 8.0);
         if (Math.Abs(nz - oldZ) < 1e-6) return;
         double r = nz / oldZ;
@@ -175,7 +201,7 @@ public sealed class PageSurface : Control
         int n = _store!.PageCount;
         if (n == 0) return;
         if (_tops.Length != n + 1) _tops = new double[n + 1];
-        double w = vw * _zoom, y = 0;
+        double w = Math.Min(vw, MaxColumn) * _zoom, y = 0;
         for (int i = 0; i < n; i++)
         {
             var d = _store.GetDims(i);
@@ -322,6 +348,7 @@ public sealed class PageSurface : Control
         if (!_dragging && (Math.Abs(p.X - _pressPoint.X) > 6 || Math.Abs(p.Y - _pressPoint.Y) > 6)) _dragging = true;
         if (_dragging)
         {
+            _target = null;
             _panX += p.X - _lastPoint.X;
             _panY += p.Y - _lastPoint.Y;
             ComputeLayout(Bounds.Width, Bounds.Height);
@@ -356,19 +383,11 @@ public sealed class PageSurface : Control
         ComputeLayout(Bounds.Width, Bounds.Height);
         if (_layout == PageLayout.Scroll)
         {
-            _panY += d * 110;
-            ComputeLayout(Bounds.Width, Bounds.Height);
-            InvalidateVisual();
+            ScrollBy(-d * 130);
             return;
         }
         bool overflowY = _contentH > Bounds.Height + 1;
-        if (overflowY)
-        {
-            double old = _panY;
-            _panY += d * 90;
-            ComputeLayout(Bounds.Width, Bounds.Height);
-            if (Math.Abs(_panY - old) > 0.5) { InvalidateVisual(); return; }
-        }
+        if (overflowY && ScrollBy(-d * 110)) return;
         // Scrolled to the edge (or nothing to scroll): chain into a page turn.
         var now = DateTime.UtcNow;
         if ((now - _lastWheelTurn).TotalMilliseconds < 250) return;

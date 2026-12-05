@@ -87,10 +87,9 @@ public sealed partial class LibraryStore : IDisposable
             };
         });
 
-        bool online = Settings.OnlineEnabled;
         foreach (var c in comics)
         {
-            c.RefreshTitle(online);
+            c.RefreshTitle(Settings);
             s.Comics[c.Id] = c;
             if (s.Shelves.TryGetValue(c.ShelfId, out var shelf)) shelf.Comics.Add(c);
         }
@@ -105,8 +104,7 @@ public sealed partial class LibraryStore : IDisposable
 
     public void RefreshTitles()
     {
-        bool online = Settings.OnlineEnabled;
-        foreach (var c in _snap.Comics.Values) c.RefreshTitle(online);
+        foreach (var c in _snap.Comics.Values) c.RefreshTitle(Settings);
     }
 
     // ------------------------------------------------------------------ sources & scanning

@@ -32,7 +32,8 @@ public sealed partial class CardVm : ObservableObject
     [NotifyPropertyChangedFor(nameof(CoverHeight))]
     private double _cardWidth;
 
-    public double CoverHeight => CardWidth * 1.5;
+    public double CoverHeight => CardWidth * 1.24;     // wider, shorter tiles
+    public Avalonia.Thickness CoverMargin => IsStack ? new Avalonia.Thickness(0, 12, 0, 0) : new Avalonia.Thickness(0);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NoCover))]
@@ -40,7 +41,7 @@ public sealed partial class CardVm : ObservableObject
 
     public bool NoCover => Cover == null;
 
-    public string Title => Comic?.Title ?? Shelf?.Name ?? "";
+    public string Title => Comic?.DisplayTitle ?? Shelf?.Name ?? "";
 
     public string Subtitle
     {
@@ -49,12 +50,13 @@ public sealed partial class CardVm : ObservableObject
             if (Shelf != null) return _unread > 0 ? $"{_total} issues · {_unread} unread" : $"{_total} issues";
             var c = Comic!;
             if (c.IsCorrupt) return "Can't open";
-            return c.Status switch
+            var status = c.Status switch
             {
                 ReadStatus.InProgress => $"Page {c.CurrentPage + 1} / {c.PageCount}",
                 ReadStatus.Read => "Read",
                 _ => $"{c.PageCount} pages"
             };
+            return c.IssueLabel != null ? c.IssueLabel + " · " + status : status;
         }
     }
 

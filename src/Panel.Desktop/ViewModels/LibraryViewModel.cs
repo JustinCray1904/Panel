@@ -40,9 +40,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private StatusFilter _filter = StatusFilter.All;
     [ObservableProperty] private int _sortIndex;
-    [ObservableProperty] private double _thumbSize = 160;
+    [ObservableProperty] private double _thumbSize = 185;
     [ObservableProperty] private bool _selectMode;
     [ObservableProperty] private string _heading = "Library";
+    [ObservableProperty] private string _countText = "";
     [ObservableProperty] private bool _showContinue;
     [ObservableProperty] private int _selectedCount;
     [ObservableProperty] private bool _isScanning;
@@ -241,6 +242,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (searching)
         {
             comics = Store.AllComics.Where(c => c.Title.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                             || c.DisplayTitle.Contains(q, StringComparison.OrdinalIgnoreCase)
                                              || c.FileName.Contains(q, StringComparison.OrdinalIgnoreCase));
             Heading = $"Results for “{q}”";
         }
@@ -283,6 +285,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         foreach (var o in all.Take(_limit))
             Cards.Add(o is ShelfNode s ? new CardVm(s, _main.Covers, ThumbSize) : new CardVm((ComicRecord)o, _main.Covers, ThumbSize));
         HasMore = total > Cards.Count;
+        CountText = total == 1 ? "1 item" : $"{total} items";
         MoreText = $"Show more ({total - Cards.Count} remaining)";
 
         ContinueCards.Clear();
@@ -532,7 +535,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     public void ShowDetails(ComicRecord c)
     {
         _drawerComic = c;
-        DrawerTitle = c.Title;
+        DrawerTitle = c.FullDisplay;
         DrawerTitleEdit = c.UserTitle ?? "";
         DrawerNoTitle = !c.HasEmbeddedTitle && string.IsNullOrWhiteSpace(c.UserTitle)
                         && !(Store.Settings.OnlineEnabled && !string.IsNullOrWhiteSpace(c.OnlineTitle));

@@ -72,7 +72,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (c.IsCorrupt)
         {
-            await ShowPromptAsync(Prompts.Corrupt(c.Title, c.Error ?? "The file could not be read."));
+            await ShowPromptAsync(Prompts.Corrupt(c.FullDisplay, c.Error ?? "The file could not be read."));
             return;
         }
         if (!File.Exists(c.Path))

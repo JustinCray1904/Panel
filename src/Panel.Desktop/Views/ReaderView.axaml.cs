@@ -111,8 +111,12 @@ public partial class ReaderView : UserControl
         if (vm.DisplayOpen || vm.BookmarksOpen) { vm.DisplayOpen = false; vm.BookmarksOpen = false; return; }
         switch (zone)
         {
-            case SurfaceZone.Left: vm.StepLeft(); break;
-            case SurfaceZone.Right: vm.StepRight(); break;
+            case SurfaceZone.Left:
+                if (vm.Layout == PageLayout.Scroll) Surface.ScrollBy(-Surface.ViewportHeight * 0.85); else vm.StepLeft();
+                break;
+            case SurfaceZone.Right:
+                if (vm.Layout == PageLayout.Scroll) Surface.ScrollBy(Surface.ViewportHeight * 0.85); else vm.StepRight();
+                break;
             default:
                 vm.HudVisible = !vm.HudVisible;
                 if (vm.HudVisible) { _hudTimer.Stop(); _hudTimer.Start(); }

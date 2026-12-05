@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using PanelApp.Core.Models;
@@ -14,6 +16,8 @@ public partial class LibraryView : UserControl
     int _backdropToken;
     bool _useA = true;
     bool _hooked;
+    string? _backdropHash;
+    CardVm? _pressedCard;
 
     LibraryViewModel? VM => DataContext as LibraryViewModel;
 
@@ -26,7 +30,12 @@ public partial class LibraryView : UserControl
 
         CardList.SelectionChanged += (_, _) => VM?.SetSelection(CardList.SelectedItems!.Cast<CardVm>().ToList());
         CardList.DoubleTapped += OnCardDoubleTapped;
-        CardList.PointerReleased += OnCardPointerReleased;
+        // Track which card is under the pointer (even if the list already handled the click),
+        // and let a real ContextMenu build itself when it opens.
+        CardList.AddHandler(PointerPressedEvent, OnCardPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
+        var menu = new ContextMenu();
+        menu.Opening += OnMenuOpening;
+        CardList.ContextMenu = menu;
         CardList.KeyDown += OnCardKeyDown;
         ContinueList.SelectionChanged += OnContinueSelected;
     }
@@ -45,11 +54,13 @@ public partial class LibraryView : UserControl
     // ------------------------------------------------------------------ backdrop
     async Task ApplyBackdropAsync(ComicRecord? c)
     {
+        // Same cover as before (e.g. switching filters)? Do nothing, so there's no dip or flicker.
+        if (c == null || VM == null || c.FileHash == _backdropHash) return;
         int token = ++_backdropToken;
-        if (c == null || VM == null) { SetBackdrop(null); return; }
         Bitmap? bmp = null;
         try { bmp = await VM.Covers.LoadSmallAsync(c); } catch { }
-        if (token != _backdropToken) return;
+        if (token != _backdropToken || bmp == null) return;
+        _backdropHash = c.FileHash;
         SetBackdrop(bmp);
     }
 
@@ -87,17 +98,22 @@ public partial class LibraryView : UserControl
         }
     }
 
-    void OnCardPointerReleased(object? sender, PointerReleasedEventArgs e)
+    void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.InitialPressMouseButton != MouseButton.Right) return;
-        if ((e.Source as Control)?.DataContext is not CardVm card || VM == null) return;
-        // Right-click inside a multi-selection acts on the whole selection; otherwise on that one card.
-        if (CardList.SelectedItems == null || !CardList.SelectedItems.Contains(card)) CardList.SelectedItem = card;
-        ShowMenu(card);
-        e.Handled = true;
+        _pressedCard = (e.Source as Control)?.DataContext as CardVm;
+        // Right-clicking a card outside the current selection selects just that card first.
+        if (_pressedCard != null && e.GetCurrentPoint(CardList).Properties.IsRightButtonPressed
+            && (CardList.SelectedItems == null || !CardList.SelectedItems.Contains(_pressedCard)))
+            CardList.SelectedItem = _pressedCard;
     }
 
-    void ShowMenu(CardVm card)
+    void OnMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (_pressedCard == null || VM == null || sender is not ContextMenu menu) { e.Cancel = true; return; }
+        menu.ItemsSource = BuildMenu(_pressedCard);
+    }
+
+    List<object> BuildMenu(CardVm card)
     {
         var vm = VM!;
         bool multi = vm.SelectedCount > 1;
@@ -134,8 +150,6 @@ public partial class LibraryView : UserControl
         items.Add(Item("Fetch titles online", () => vm.FetchOnlineSelectedCommand.Execute(null)));
         items.Add(Item("Remove from library", () => vm.RemoveFromLibraryCommand.Execute(null)));
         items.Add(Item("Delete from disk…", () => vm.DeleteFromDiskCommand.Execute(null)));
-
-        var menu = new ContextMenu { ItemsSource = items };
-        menu.Open(CardList);
+        return items;
     }
 }

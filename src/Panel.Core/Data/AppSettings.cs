@@ -38,5 +38,6 @@ public sealed class AppSettings
     public bool OfflineNoticeHidden { get => GetBool("offline_notice_hidden", false); set => SetBool("offline_notice_hidden", value); }
     public bool PageAnimation { get => GetBool("page_anim", false); set => SetBool("page_anim", value); }
     public int BackdropMode { get => GetInt("backdrop", 0); set => Set("backdrop", value.ToString()); }
-    public double ThumbSize { get => GetDouble("thumb_size", 160); set => Set("thumb_size", value.ToString(CultureInfo.InvariantCulture)); }
+    public bool CleanTitles { get => GetBool("clean_titles", true); set => SetBool("clean_titles", value); }
+    public double ThumbSize { get => GetDouble("thumb_size_v2", 185); set => Set("thumb_size_v2", value.ToString(CultureInfo.InvariantCulture)); }
 }

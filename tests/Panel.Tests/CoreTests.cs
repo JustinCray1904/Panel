@@ -43,6 +43,18 @@ public class CoreTests
         Assert.Equal("Jujutsu Kaisen v14", FileNameCleaner.Clean("Jujutsu_Kaisen_v14_(2022)_(Digital)_(Group)"));
     }
 
+    [Theory]
+    [InlineData("Overgeared (Team Argo) #228 – Chapter 228", "Overgeared", "Chapter 228")]
+    [InlineData("Jujutsu Kaisen v14", "Jujutsu Kaisen", "Vol. 14")]
+    [InlineData("Summer Redo 5", "Summer Redo", "#5")]
+    [InlineData("Dragon Ball", "Dragon Ball", null)]
+    [InlineData("One Piece - Chapter 1090 [Digital] (Viz)", "One Piece", "Chapter 1090")]
+    public void TitleCleaner_StripsNoise(string input, string title, string? issue)
+    {
+        Assert.Equal(title, TitleCleaner.Clean(input, out var label));
+        Assert.Equal(issue, label);
+    }
+
     [Fact]
     public void SpreadBuilder_KeepsCoverAndWidePagesAlone()
     {

@@ -17,7 +17,6 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.2.*" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
-    <PackageReference Include="Velopack" Version="0.0.*" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Panel.Core\Panel.Core.csproj" />

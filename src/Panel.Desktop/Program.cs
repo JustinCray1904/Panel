@@ -1,5 +1,4 @@
 using Avalonia;
-using Velopack;
 
 namespace PanelApp.Desktop;
 
@@ -10,8 +9,6 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // Velopack handles install/uninstall/update hooks and must run first.
-        VelopackApp.Build().Run();
         CrashLog.Install();
         StartupArgs = args;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

@@ -3,39 +3,54 @@
              x:Class="PanelApp.Desktop.Views.LibraryView">
   <UserControl.Resources>
     <DataTemplate x:Key="CardTemplate">
-      <StackPanel Width="{Binding CardWidth}" Spacing="6" Background="Transparent">
+      <StackPanel Width="{Binding CardWidth}" Spacing="9" Background="Transparent">
         <Grid Height="{Binding CoverHeight}">
           <!-- peeking cards behind a series stack -->
-          <Border IsVisible="{Binding IsStack}" Margin="8,8,0,0" Background="#262A32" BorderBrush="#000000" BorderThickness="2" CornerRadius="4"/>
-          <Border IsVisible="{Binding IsStack}" Margin="4,4,4,4" Background="#2E343E" BorderBrush="#000000" BorderThickness="2" CornerRadius="4"/>
-          <Border Margin="0,0,8,8" CornerRadius="4" ClipToBounds="True" BorderBrush="#000000" BorderThickness="2" Background="#1B1E24">
+          <Border IsVisible="{Binding IsStack}" Margin="16,0,16,0" Height="30" VerticalAlignment="Top" Background="#232830" CornerRadius="10"/>
+          <Border IsVisible="{Binding IsStack}" Margin="8,5,8,0" Height="30" VerticalAlignment="Top" Background="#2B313B" CornerRadius="10"/>
+          <Border Margin="{Binding CoverMargin}" CornerRadius="10" ClipToBounds="True" BorderBrush="#2B2F37" BorderThickness="1"
+                  Background="#1B1E24" BoxShadow="0 6 16 0 #70000000">
             <Grid>
-              <Image Source="{Binding Cover}" Stretch="UniformToFill"/>
+              <Image Source="{Binding Cover}" Stretch="UniformToFill" VerticalAlignment="Top"/>
               <TextBlock Text="{Binding Title}" IsVisible="{Binding NoCover}" TextWrapping="Wrap" TextAlignment="Center"
-                         VerticalAlignment="Center" Margin="10" Foreground="#9A9A94" FontSize="12"/>
+                         VerticalAlignment="Center" Margin="12" Foreground="#6F747D" FontSize="12"/>
               <ProgressBar Classes="cover" VerticalAlignment="Bottom" Minimum="0" Maximum="1" Value="{Binding Progress}" IsVisible="{Binding ShowProgress}"/>
-              <Ellipse IsVisible="{Binding IsUnread}" Width="13" Height="13" Fill="#C23B2E" Stroke="#000000" StrokeThickness="2"
-                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7"/>
-              <Border IsVisible="{Binding IsRead}" Background="#2C4A6E" BorderBrush="#000000" BorderThickness="2" CornerRadius="10"
-                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Padding="5,0">
-                <TextBlock Text="✓" FontSize="12" FontWeight="Bold" Foreground="#F3EFE6"/>
+
+              <!-- unread dot -->
+              <Ellipse IsVisible="{Binding IsUnread}" Width="12" Height="12" Fill="#E5493A" Stroke="#121417" StrokeThickness="2"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="9"/>
+              <!-- read check -->
+              <Border IsVisible="{Binding IsRead}" Background="#CC2C4A6E" CornerRadius="10" Width="22" Height="22"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                <PathIcon Data="{DynamicResource IconCheck}" Width="12" Height="12" Foreground="#F3EFE6"/>
               </Border>
-              <Border IsVisible="{Binding IsStack}" Background="#C23B2E" BorderBrush="#000000" BorderThickness="2" CornerRadius="11"
-                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Padding="8,1">
-                <TextBlock Text="{Binding BadgeText}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"/>
+              <!-- series count -->
+              <Border IsVisible="{Binding IsStack}" Background="#CC121417" CornerRadius="11" Padding="8,3"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <PathIcon Data="{DynamicResource IconFolder}" Width="11" Height="11" Foreground="#F1B93A"/>
+                  <TextBlock Text="{Binding BadgeText}" FontSize="12" FontWeight="Bold" Foreground="#F3EFE6"/>
+                </StackPanel>
               </Border>
-              <TextBlock IsVisible="{Binding IsFavorite}" Text="★" FontSize="16" Foreground="#F1B93A"
-                         HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7,3"/>
-              <Border IsVisible="{Binding IsCorrupt}" Background="#C23B2E" CornerRadius="4" Padding="8,3"
+              <!-- favorite -->
+              <Border IsVisible="{Binding IsFavorite}" Background="#CC121417" CornerRadius="11" Width="22" Height="22"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                <PathIcon Data="{DynamicResource IconStar}" Width="12" Height="12" Foreground="#F1B93A"/>
+              </Border>
+              <!-- cannot open -->
+              <Border IsVisible="{Binding IsCorrupt}" Background="#C23B2E" CornerRadius="12" Padding="10,5"
                       HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="! Can't open" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{DynamicResource IconWarning}" Width="13" Height="13" Foreground="#FFFFFF"/>
+                  <TextBlock Text="Can't open" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                </StackPanel>
               </Border>
             </Grid>
           </Border>
         </Grid>
-        <StackPanel Spacing="1" Margin="2,0,8,0">
-          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#F3EFE6"/>
-          <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#9A9A94" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Spacing="2" Margin="3,0,3,0">
+          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13.5" FontWeight="SemiBold" Foreground="#F3EFE6"/>
+          <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="#8A8F98" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
       </StackPanel>
     </DataTemplate>
@@ -45,11 +60,11 @@
     <!-- Selected comic's cover, blurred, as the backdrop (two layers so it can crossfade) -->
     <Image x:Name="BackA" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
       <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
-      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Image.Transitions>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions></Image.Transitions>
     </Image>
     <Image x:Name="BackB" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
       <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
-      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Image.Transitions>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions></Image.Transitions>
     </Image>
     <Rectangle IsHitTestVisible="False">
       <Rectangle.Fill>
@@ -60,97 +75,141 @@
       </Rectangle.Fill>
     </Rectangle>
 
-    <Grid ColumnDefinitions="240,*,Auto">
+    <Grid ColumnDefinitions="248,*,Auto">
       <!-- ============ Sidebar ============ -->
-      <Border Grid.Column="0" Background="#EB1B1E24" BorderBrush="#2B2F37" BorderThickness="0,0,1,0">
+      <Border Grid.Column="0" Background="#F2171A1F" BorderBrush="#252932" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="Auto,Auto,*,Auto">
-          <StackPanel Orientation="Horizontal" Margin="16,16,16,10" Spacing="10">
-            <Image Source="avares://Panel/Assets/icon-256.png" Width="34" Height="34"/>
-            <TextBlock Text="panel" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Foreground="#F3EFE6"/>
+          <StackPanel Orientation="Horizontal" Margin="20,22,16,16" Spacing="12">
+            <Image Source="avares://Panel/Assets/icon-256.png" Width="36" Height="36"/>
+            <TextBlock Text="panel" FontSize="26" FontWeight="Bold" VerticalAlignment="Center" Foreground="#F3EFE6"/>
           </StackPanel>
-          <StackPanel Grid.Row="1" Margin="8,4,8,8" Spacing="2">
-            <Button Classes="nav" Classes.active="{Binding IsHome}" Command="{Binding GoHomeCommand}" Content="Home"/>
-            <Button Classes="nav" Classes.active="{Binding IsAll}" Command="{Binding GoAllCommand}" Content="All comics"/>
+          <StackPanel Grid.Row="1" Margin="10,2,10,10" Spacing="3">
+            <Button Classes="nav" Classes.active="{Binding IsHome}" Command="{Binding GoHomeCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{DynamicResource IconHome}" Width="17" Height="17"/>
+                <TextBlock Text="Home" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsAll}" Command="{Binding GoAllCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{DynamicResource IconGrid}" Width="17" Height="17"/>
+                <TextBlock Text="All comics" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
           </StackPanel>
           <Grid Grid.Row="2" RowDefinitions="Auto,*">
-            <TextBlock Text="FOLDERS" Classes="section" Margin="18,8,0,6"/>
-            <TreeView Grid.Row="1" Margin="6,0" Background="Transparent" ItemsSource="{Binding ShelfTree}"
+            <TextBlock Text="FOLDERS" Classes="section" Margin="22,10,0,8"/>
+            <TreeView Grid.Row="1" Margin="8,0" Background="Transparent" ItemsSource="{Binding ShelfTree}"
                       SelectedItem="{Binding SelectedShelfNode, Mode=TwoWay}">
               <TreeView.Styles>
                 <Style Selector="TreeViewItem"><Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/></Style>
               </TreeView.Styles>
               <TreeView.ItemTemplate>
                 <TreeDataTemplate ItemsSource="{Binding Children}">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Foreground="#F3EFE6"/>
-                    <TextBlock Grid.Column="1" Text="{Binding CountText}" Foreground="#9A9A94" FontSize="11" Margin="8,2,4,0"/>
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
+                    <PathIcon Data="{DynamicResource IconFolder}" Width="14" Height="14" Foreground="#8A8F98" Margin="0,0,9,0"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Foreground="#F3EFE6"/>
+                    <TextBlock Grid.Column="2" Text="{Binding CountText}" Foreground="#8A8F98" FontSize="11" Margin="8,2,4,0"/>
                   </Grid>
                 </TreeDataTemplate>
               </TreeView.ItemTemplate>
             </TreeView>
           </Grid>
-          <StackPanel Grid.Row="3" Margin="10" Spacing="6">
-            <Button Classes="primary" Content="+ Add folder" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-            <Button Classes="pill" Content="Open a file…" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-            <Button Classes="ghost" Content="Settings" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          <StackPanel Grid.Row="3" Margin="12,8,12,14" Spacing="6">
+            <Button Classes="primary" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{DynamicResource IconPlus}" Width="15" Height="15"/>
+                <TextBlock Text="Add folder" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="pill" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{DynamicResource IconFile}" Width="14" Height="14"/>
+                <TextBlock Text="Open a file"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{DynamicResource IconSettings}" Width="15" Height="15"/>
+                <TextBlock Text="Settings"/>
+              </StackPanel>
+            </Button>
           </StackPanel>
         </Grid>
       </Border>
 
       <!-- ============ Main content ============ -->
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
-        <!-- header: breadcrumbs, search, sort, size, select -->
-        <Grid Grid.Row="0" Margin="22,16,22,6" ColumnDefinitions="*,Auto,Auto,Auto,Auto">
-          <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="›" IsVisible="{Binding ShowSeparator}" Foreground="#9A9A94" VerticalAlignment="Center" Margin="2,0"/>
-                  <Button Classes="crumb" Content="{Binding Text}"
-                          Command="{Binding $parent[ItemsControl].DataContext.NavigateCrumbCommand}" CommandParameter="{Binding}"/>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBox x:Name="SearchBox" Grid.Column="1" Width="220" Watermark="Search comics…" Text="{Binding Search, Mode=TwoWay}" Margin="8,0"/>
-          <ComboBox Grid.Column="2" Width="150" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" Margin="0,0,8,0">
-            <ComboBoxItem>Sort: Title</ComboBoxItem>
-            <ComboBoxItem>Sort: Recently read</ComboBoxItem>
-            <ComboBoxItem>Sort: Date added</ComboBoxItem>
-            <ComboBoxItem>Sort: Progress</ComboBoxItem>
-          </ComboBox>
-          <Slider Grid.Column="3" Width="96" Minimum="110" Maximum="260" Value="{Binding ThumbSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Cover size"/>
-          <ToggleButton Grid.Column="4" Content="Select" IsChecked="{Binding SelectMode, Mode=TwoWay}" Margin="8,0,0,0" ToolTip.Tip="Click covers to select several"/>
+        <Grid Grid.Row="0" Margin="30,22,30,8" ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="0">
+            <ItemsControl ItemsSource="{Binding Breadcrumbs}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal">
+                    <PathIcon Data="{DynamicResource IconChevron}" Width="12" Height="12" IsVisible="{Binding ShowSeparator}" Foreground="#6F747D" Margin="0,1,0,0"/>
+                    <Button Classes="crumb" Content="{Binding Text}" FontSize="12"
+                            Command="{Binding $parent[ItemsControl].DataContext.NavigateCrumbCommand}" CommandParameter="{Binding}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="6,0,0,0">
+              <TextBlock Text="{Binding Heading}" FontSize="28" FontWeight="Bold" Foreground="#F3EFE6" TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+              <TextBlock Text="{Binding CountText}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Grid Width="230" Height="38">
+              <TextBox x:Name="SearchBox" Classes="search" Text="{Binding Search, Mode=TwoWay}" Watermark="Search your library"/>
+              <PathIcon Data="{DynamicResource IconSearch}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Margin="14,0,0,0" IsHitTestVisible="False" Foreground="#8A8F98"/>
+            </Grid>
+            <ComboBox Classes="modern" Width="160" SelectedIndex="{Binding SortIndex, Mode=TwoWay}">
+              <ComboBoxItem>Sort: Title</ComboBoxItem>
+              <ComboBoxItem>Sort: Recently read</ComboBoxItem>
+              <ComboBoxItem>Sort: Date added</ComboBoxItem>
+              <ComboBoxItem>Sort: Progress</ComboBoxItem>
+            </ComboBox>
+            <Slider Width="90" Minimum="120" Maximum="280" Value="{Binding ThumbSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Cover size"/>
+            <ToggleButton Classes="chip" IsChecked="{Binding SelectMode, Mode=TwoWay}" ToolTip.Tip="Click covers to select several">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <PathIcon Data="{DynamicResource IconSelect}" Width="15" Height="15"/>
+                <TextBlock Text="Select" FontWeight="SemiBold"/>
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel>
         </Grid>
 
-        <!-- status filter pills -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="22,4,22,6">
-          <Button Classes="pill" Classes.active="{Binding IsFilterAll}" Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
-          <Button Classes="pill" Classes.active="{Binding IsFilterUnread}" Content="Unread" Command="{Binding SetFilterCommand}" CommandParameter="Unread"/>
-          <Button Classes="pill" Classes.active="{Binding IsFilterInProgress}" Content="In progress" Command="{Binding SetFilterCommand}" CommandParameter="InProgress"/>
-          <Button Classes="pill" Classes.active="{Binding IsFilterRead}" Content="Read" Command="{Binding SetFilterCommand}" CommandParameter="Read"/>
-          <Button Classes="pill" Classes.active="{Binding IsFilterFavorites}" Content="Favorites" Command="{Binding SetFilterCommand}" CommandParameter="Favorites"/>
-        </StackPanel>
+        <!-- status tabs -->
+        <Border Grid.Row="1" Margin="30,6,30,12" HorizontalAlignment="Left" Background="#1B1E24" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="21" Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="tab" Classes.active="{Binding IsFilterAll}" Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
+            <Button Classes="tab" Classes.active="{Binding IsFilterUnread}" Content="Unread" Command="{Binding SetFilterCommand}" CommandParameter="Unread"/>
+            <Button Classes="tab" Classes.active="{Binding IsFilterInProgress}" Content="In progress" Command="{Binding SetFilterCommand}" CommandParameter="InProgress"/>
+            <Button Classes="tab" Classes.active="{Binding IsFilterRead}" Content="Read" Command="{Binding SetFilterCommand}" CommandParameter="Read"/>
+            <Button Classes="tab" Classes.active="{Binding IsFilterFavorites}" Content="Favorites" Command="{Binding SetFilterCommand}" CommandParameter="Favorites"/>
+          </StackPanel>
+        </Border>
 
-        <!-- scan / lookup status -->
-        <Grid Grid.Row="2" Margin="22,0,22,4" IsVisible="{Binding IsScanning}" ColumnDefinitions="Auto,*">
+        <Grid Grid.Row="2" Margin="30,0,30,6" IsVisible="{Binding IsScanning}" ColumnDefinitions="Auto,*">
           <TextBlock Text="{Binding StatusText}" Classes="muted" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
           <ProgressBar Grid.Column="1" IsIndeterminate="True" Height="3" MinHeight="0" Foreground="#F1B93A"/>
         </Grid>
 
         <Grid Grid.Row="3">
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="22,6,22,100" Spacing="12">
+            <StackPanel Margin="26,6,26,110" Spacing="14">
               <StackPanel IsVisible="{Binding ShowContinue}" Spacing="8">
-                <TextBlock Text="CONTINUE READING" Classes="section"/>
+                <TextBlock Text="CONTINUE READING" Classes="section" Margin="4,0,0,0"/>
                 <ListBox x:Name="ContinueList" Classes="cards" ItemsSource="{Binding ContinueCards}" ItemTemplate="{StaticResource CardTemplate}"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="Single">
                   <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                 </ListBox>
+                <TextBlock Text="BROWSE" Classes="section" Margin="4,10,0,0"/>
               </StackPanel>
 
-              <TextBlock Text="{Binding Heading}" Classes="h1" Margin="0,6,0,0"/>
               <ListBox x:Name="CardList" Classes="cards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}"
                        SelectionMode="{Binding ListSelectionMode}"
                        ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -162,7 +221,12 @@
                 <Image Source="avares://Panel/Assets/icon-256.png" Width="110" Height="110"/>
                 <TextBlock Text="Your shelf is empty" Classes="h1" HorizontalAlignment="Center"/>
                 <TextBlock Text="Add a folder of comics and Panel organises it into shelves for you." Classes="muted" HorizontalAlignment="Center"/>
-                <Button Classes="primary" Content="Add a folder" Command="{Binding AddFolderCommand}" HorizontalAlignment="Center"/>
+                <Button Classes="primary" Command="{Binding AddFolderCommand}" HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{DynamicResource IconPlus}" Width="15" Height="15"/>
+                    <TextBlock Text="Add a folder" FontWeight="SemiBold"/>
+                  </StackPanel>
+                </Button>
               </StackPanel>
               <StackPanel IsVisible="{Binding ShowNoMatches}" HorizontalAlignment="Center" Margin="0,60,0,0" Spacing="6">
                 <TextBlock Text="Nothing here" Classes="h1" HorizontalAlignment="Center"/>
@@ -172,23 +236,31 @@
           </ScrollViewer>
 
           <!-- batch action bar -->
-          <Border IsVisible="{Binding HasSelection}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18"
-                  Background="#F21B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="10" Padding="12,8" BoxShadow="0 8 28 0 #AA000000">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#F1B93A"/>
-              <WrapPanel MaxWidth="760" Orientation="Horizontal">
-                <Button Classes="ghost" Content="Mark read" Command="{Binding MarkReadCommand}"/>
+          <Border IsVisible="{Binding HasSelection}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,20"
+                  Background="#F5171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="14,10" BoxShadow="0 10 30 0 #AA000000">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#F1B93A"/>
+              <WrapPanel MaxWidth="780" Orientation="Horizontal">
+                <Button Classes="ghost" Command="{Binding MarkReadCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconCheck}" Width="13" Height="13"/><TextBlock Text="Mark read"/></StackPanel>
+                </Button>
                 <Button Classes="ghost" Content="Mark unread" Command="{Binding MarkUnreadCommand}"/>
                 <Button Classes="ghost" Content="Reset progress" Command="{Binding ResetProgressCommand}"/>
-                <Button Classes="ghost" Content="Favorite" Command="{Binding FavoriteCommand}"/>
+                <Button Classes="ghost" Command="{Binding FavoriteCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconStar}" Width="13" Height="13"/><TextBlock Text="Favorite"/></StackPanel>
+                </Button>
                 <Button Classes="ghost" Content="Unfavorite" Command="{Binding UnfavoriteCommand}"/>
                 <Button Classes="ghost" Content="Manga (RTL)" Command="{Binding SetRtlCommand}"/>
                 <Button Classes="ghost" Content="Comic (LTR)" Command="{Binding SetLtrCommand}"/>
                 <Button Classes="ghost" Content="Auto direction" Command="{Binding SetAutoDirectionCommand}"/>
                 <Button Classes="ghost" Content="Fetch titles online" Command="{Binding FetchOnlineSelectedCommand}"/>
-                <Button Classes="ghost" Content="Refresh covers" Command="{Binding RegenerateThumbnailsCommand}"/>
+                <Button Classes="ghost" Command="{Binding RegenerateThumbnailsCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconRefresh}" Width="13" Height="13"/><TextBlock Text="Refresh covers"/></StackPanel>
+                </Button>
                 <Button Classes="ghost" Content="Remove from library" Command="{Binding RemoveFromLibraryCommand}"/>
-                <Button Classes="danger" Content="Delete from disk" Command="{Binding DeleteFromDiskCommand}"/>
+                <Button Classes="danger" Command="{Binding DeleteFromDiskCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconTrash}" Width="13" Height="13"/><TextBlock Text="Delete from disk"/></StackPanel>
+                </Button>
               </WrapPanel>
             </StackPanel>
           </Border>
@@ -196,14 +268,14 @@
       </Grid>
 
       <!-- ============ Details drawer ============ -->
-      <Border Grid.Column="2" Width="330" IsVisible="{Binding DrawerOpen}" Background="#F21B1E24" BorderBrush="#2B2F37" BorderThickness="1,0,0,0">
+      <Border Grid.Column="2" Width="340" IsVisible="{Binding DrawerOpen}" Background="#F5171A1F" BorderBrush="#252932" BorderThickness="1,0,0,0">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="18" Spacing="10">
+          <StackPanel Margin="20" Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="DETAILS" Classes="section" VerticalAlignment="Center"/>
-              <Button Grid.Column="1" Classes="ghost" Content="Close" Command="{Binding CloseDrawerCommand}"/>
+              <Button Grid.Column="1" Classes="ghost" Command="{Binding CloseDrawerCommand}"><PathIcon Data="{DynamicResource IconClose}" Width="13" Height="13"/></Button>
             </Grid>
-            <Border HorizontalAlignment="Center" BorderBrush="#000000" BorderThickness="2" CornerRadius="4" ClipToBounds="True">
+            <Border HorizontalAlignment="Center" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="10" ClipToBounds="True" BoxShadow="0 8 20 0 #80000000">
               <Image Source="{Binding DrawerCover}" Height="250" Stretch="Uniform"/>
             </Border>
             <TextBlock Text="{Binding DrawerTitle}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Foreground="#F3EFE6"/>
@@ -213,7 +285,7 @@
             <TextBlock Text="TITLE" Classes="section" Margin="0,8,0,0"/>
             <TextBlock IsVisible="{Binding DrawerNoTitle}" Foreground="#F1B93A" FontSize="12" TextWrapping="Wrap"
                        Text="No title was found in this file. Give it one:"/>
-            <TextBox Text="{Binding DrawerTitleEdit, Mode=TwoWay}" Watermark="Set a title"/>
+            <TextBox Text="{Binding DrawerTitleEdit, Mode=TwoWay}" Watermark="Set a title" CornerRadius="8"/>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button Classes="pill" Content="Save title" Command="{Binding SaveTitleCommand}"/>
               <Button Classes="pill" Content="Fetch online" Command="{Binding DrawerFetchOnlineCommand}"/>
@@ -230,8 +302,10 @@
                   <Grid ColumnDefinitions="*,Auto" Margin="0,1">
                     <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Display}"
                             Command="{Binding $parent[ItemsControl].DataContext.GoBookmarkCommand}" CommandParameter="{Binding}"/>
-                    <Button Grid.Column="1" Classes="ghost" Content="✕"
-                            Command="{Binding $parent[ItemsControl].DataContext.DeleteBookmarkCommand}" CommandParameter="{Binding}"/>
+                    <Button Grid.Column="1" Classes="ghost"
+                            Command="{Binding $parent[ItemsControl].DataContext.DeleteBookmarkCommand}" CommandParameter="{Binding}">
+                      <PathIcon Data="{DynamicResource IconClose}" Width="12" Height="12"/>
+                    </Button>
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

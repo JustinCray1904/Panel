@@ -13,6 +13,7 @@
           </Grid>
 
           <TextBlock Text="TITLES" Classes="section" Margin="0,6,0,0"/>
+          <ToggleSwitch Content="Tidy up titles ('Overgeared (Team Argo) #228' becomes 'Overgeared')" OnContent="" OffContent="" IsChecked="{Binding CleanTitles, Mode=TwoWay}"/>
           <ToggleSwitch Content="Look up titles online" OnContent="" OffContent="" IsChecked="{Binding OnlineEnabled, Mode=TwoWay}"/>
           <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
                      Text="Off by default. When on, only series and file names are sent to Google Books to find nicer titles. Results are cached, so nothing is fetched twice. Panel works fully offline either way."/>

@@ -11,14 +11,30 @@
     <Border x:Name="TopHud" Classes="hud" Classes.hidden="{Binding !HudVisible}" VerticalAlignment="Top"
             Background="#EB121417" Padding="10,8">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <Button Classes="ghost" Content="‹  Library" Command="{Binding BackCommand}"/>
+        <Button Classes="ghost" Command="{Binding BackCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{DynamicResource IconBack}" Width="16" Height="16"/>
+            <TextBlock Text="Library" FontWeight="SemiBold"/>
+          </StackPanel>
+        </Button>
         <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"
                    VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#F3EFE6" Margin="12,0"/>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-          <Button Classes="ghost" Content="+ Bookmark" Command="{Binding AddBookmarkCommand}"/>
-          <Button Classes="ghost" Classes.active="{Binding BookmarksOpen}" Content="Bookmarks" Command="{Binding ToggleBookmarksCommand}"/>
-          <Button Classes="ghost" Classes.active="{Binding DisplayOpen}" Content="Display ▾" Command="{Binding ToggleDisplayCommand}"/>
-          <Button Classes="ghost" Content="?" Command="{Binding ShowHelpCommand}" ToolTip.Tip="Keyboard shortcuts"/>
+          <Button Classes="ghost" Command="{Binding AddBookmarkCommand}" ToolTip.Tip="Add bookmark (B)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconBookmark}" Width="14" Height="14"/><TextBlock Text="Bookmark"/></StackPanel>
+          </Button>
+          <Button Classes="ghost" Classes.active="{Binding BookmarksOpen}" Command="{Binding ToggleBookmarksCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconBook}" Width="15" Height="15"/><TextBlock Text="Bookmarks"/></StackPanel>
+          </Button>
+          <Button Classes="ghost" Classes.active="{Binding DisplayOpen}" Command="{Binding ToggleDisplayCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconTune}" Width="15" Height="15"/><TextBlock Text="Display"/></StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="Full screen (F)">
+            <PathIcon Data="{DynamicResource IconFullscreen}" Width="16" Height="16"/>
+          </Button>
+          <Button Classes="ghost" Command="{Binding ShowHelpCommand}" ToolTip.Tip="Keyboard shortcuts (?)">
+            <PathIcon Data="{DynamicResource IconHelp}" Width="16" Height="16"/>
+          </Button>
         </StackPanel>
       </Grid>
     </Border>

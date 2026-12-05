@@ -126,12 +126,16 @@ public sealed partial class ReaderViewModel : ObservableObject
             return false;
         }
 
+        // Tall strips (webtoons / manhwa) read as one continuous column, never as pairs.
+        bool webtoon = false;
+        try { webtoon = await Task.Run(() => LooksLikeWebtoon(src)); } catch { }
+
         _loading = true;
         Comic = comic;
         Pages = new PageStore(src);
         PageCount = src.PageCount;
-        Title = comic.Title;
-        ResolveSettings(comic);
+        Title = comic.FullDisplay;
+        ResolveSettings(comic, webtoon);
         _loading = false;
 
         int start = Math.Clamp(startPage ?? (comic.IsRead ? 0 : comic.CurrentPage), 0, PageCount - 1);
@@ -151,7 +155,20 @@ public sealed partial class ReaderViewModel : ObservableObject
         return true;
     }
 
-    void ResolveSettings(ComicRecord c)
+    static bool LooksLikeWebtoon(PageSource src)
+    {
+        int n = src.PageCount, tall = 0, seen = 0;
+        foreach (var i in new[] { 0, Math.Min(1, n - 1), n / 2, Math.Max(0, n - 2) }.Distinct())
+        {
+            var (w, h) = src.Probe(i);
+            if (w <= 0) continue;
+            seen++;
+            if (h > w * 2.2) tall++;
+        }
+        return seen > 0 && tall * 2 >= seen;
+    }
+
+    void ResolveSettings(ComicRecord c, bool webtoon)
     {
         SeriesSettings? series = null;
         if (!c.IsTemporary && Store.GetShelf(c.ShelfId) is { } shelf) series = Store.GetSeriesSettings(shelf.Path);
@@ -159,8 +176,10 @@ public sealed partial class ReaderViewModel : ObservableObject
         Direction = c.DirectionOverride is int d ? (ReadDirection)d
                   : series?.Direction is int sd ? (ReadDirection)sd
                   : c.IsMangaMeta ? ReadDirection.Rtl : ReadDirection.Ltr;
-        Layout = series?.Layout is int l ? (PageLayout)l : PageLayout.Single;
-        Fit = series?.Fit is int f ? (FitMode)f : FitMode.Page;
+        var layout = series?.Layout is int l ? (PageLayout)l : PageLayout.Single;
+        if (webtoon && (series?.Layout == null || layout == PageLayout.Dual)) layout = PageLayout.Scroll;
+        Layout = layout;
+        Fit = series?.Fit is int f ? (FitMode)f : (webtoon ? FitMode.Width : FitMode.Page);
         CoverOffset = series?.CoverOffset ?? true;
         AutoCrop = series?.AutoCrop ?? false;
         Backdrop = (Backdrop)Math.Clamp(Store.Settings.BackdropMode, 0, 2);
@@ -256,7 +275,7 @@ public sealed partial class ReaderViewModel : ObservableObject
 
     // ------------------------------------------------------------------ spreads
     void RebuildSpreads() =>
-        _spreads = SpreadBuilder.Build(PageCount, Layout, CoverOffset, i => Pages?.IsWide(i) ?? false);
+        _spreads = SpreadBuilder.Build(PageCount, Layout, CoverOffset, i => Pages?.IsSolo(i) ?? false);
 
     void SetSpreadByPage(int page)
     {
@@ -377,7 +396,7 @@ public sealed partial class ReaderViewModel : ObservableObject
                 _ = _main.ShowPromptAsync(Prompts.Info("The end", "That was the last issue in this folder.", "OK", false, 4));
                 return;
             }
-            var prompt = Prompts.NextIssue(next.Title);
+            var prompt = Prompts.NextIssue(next.FullDisplay);
             _endPrompt = prompt;
             var r = await _main.ShowPromptAsync(prompt);
             _endPrompt = null;

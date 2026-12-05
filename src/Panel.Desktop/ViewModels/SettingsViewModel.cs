@@ -14,6 +14,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _onlineEnabled;
     [ObservableProperty] private bool _autoOnline;
     [ObservableProperty] private bool _pageAnimation;
+    [ObservableProperty] private bool _cleanTitles = true;
     [ObservableProperty] private bool _showOfflineNotice = true;
 
     public ObservableCollection<SourceInfo> Sources { get; } = new();
@@ -30,6 +31,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _loading = true;
         var s = _main.Store.Settings;
+        CleanTitles = s.CleanTitles;
         OnlineEnabled = s.OnlineEnabled; AutoOnline = s.AutoOnline; PageAnimation = s.PageAnimation;
         ShowOfflineNotice = !s.OfflineNoticeHidden;
         Sources.Clear();
@@ -41,6 +43,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (_loading) return;
         _main.Store.Settings.OnlineEnabled = value;
+        _main.Store.RefreshTitles();
+        _main.Library.Rebuild();
+    }
+    partial void OnCleanTitlesChanged(bool value)
+    {
+        if (_loading) return;
+        _main.Store.Settings.CleanTitles = value;
         _main.Store.RefreshTitles();
         _main.Library.Rebuild();
     }

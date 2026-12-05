@@ -67,6 +67,9 @@ public sealed class PageStore : IDisposable
     /// <summary>Double-page scans (aspect wider than 1.35) get a whole spread to themselves.</summary>
     public bool IsWide(int i) => i >= 0 && i < PageCount && _pw[i] > 0 && _ph[i] > 0 && _pw[i] > _ph[i] * 1.35;
 
+    /// <summary>Pages that should never be paired: double-page spreads and tall webtoon strips.</summary>
+    public bool IsSolo(int i) => IsWide(i) || (i >= 0 && i < PageCount && _pw[i] > 0 && _ph[i] > _pw[i] * 2.2);
+
     public void StartProbe(int firstPage)
     {
         int n = PageCount;

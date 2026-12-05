@@ -4,14 +4,15 @@ A fast, offline-first comic and manga reader. One window, built with C# / .NET 8
 
 ## Get a Windows installer from GitHub
 
-1. Create a new GitHub repository and upload **everything in this folder** (including the hidden-looking `.github` folder).
-2. Open the repo's **Actions** tab → **Build Windows installer** → **Run workflow**.
-3. When the run finishes (about 5 minutes), open it and download the **Panel-Windows** artifact.
-4. Unzip it and run **`PanelReader-win-Setup.exe`** to install. A portable zip is in there too.
+1. Upload everything in this folder to a GitHub repository (including the `.github` folder).
+2. Open **Actions → Build Windows installer**. It runs on every push to `main`, or press **Run workflow**.
+3. When it finishes (about 5 minutes), download the **Panel-Setup** artifact and unzip it.
+4. Run **`Panel-Setup-x.y.z.exe`**: a normal installer wizard with install folder, Start Menu and desktop
+   shortcuts, optional `.cbz`/`.cbt` file association, and a proper uninstaller in *Settings → Apps*.
+   On uninstall it asks whether to also delete your library data.
 
-To publish a proper release instead, push a tag such as `v1.0.0`. The workflow attaches the installer to a GitHub Release.
-
-Windows may show a SmartScreen warning because the installer isn't code-signed. Choose **More info → Run anyway**.
+Push a tag such as `v1.0.0` to also attach the installer to a GitHub Release.
+Windows may show a SmartScreen warning because the installer isn't code-signed: **More info → Run anyway**.
 
 ## Supported formats
 
@@ -21,10 +22,12 @@ To add them later, move the extensions in `Formats.cs` and add a `PageSource`.
 
 ## How titles are chosen
 
-1. A title you set yourself (open **Details** on a comic and type one)
+1. A title you set yourself (open **Details** on a comic and type one; never altered)
 2. An online lookup, if you turned it on in Settings (off by default)
 3. `ComicInfo.xml` inside the file
 4. The cleaned-up file name
+
+Titles are tidied for display ("Overgeared (Team Argo) #228 – Chapter 228" shows as **Overgeared**, with "Chapter 228" on the line below). Turn this off in Settings.
 
 ## Keyboard shortcuts (reader)
 
