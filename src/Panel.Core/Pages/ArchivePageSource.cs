@@ -147,8 +147,8 @@ static class EpubOrder
 public sealed class TarPageSource : ArchivePageSource
 {
     readonly TarArchive _archive;
-    readonly List<SharpCompress.Archives.IArchiveEntry> _entries;
-    readonly SharpCompress.Archives.IArchiveEntry? _info;
+    readonly List<TarArchiveEntry> _entries;
+    readonly TarArchiveEntry? _info;
 
     public TarPageSource(string path)
     {
