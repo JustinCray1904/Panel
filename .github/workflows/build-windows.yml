@@ -1,18 +1,14 @@
 name: Build Windows installer
 
 on:
-  push:
-    tags: ['v*']          # tag a release (v1.0.0) to also publish a GitHub Release
-  workflow_dispatch:       # or run it by hand from the Actions tab to test
+  workflow_dispatch:       # manual only: Actions tab -> Build Windows installer -> Run workflow
 
 permissions:
   contents: write
 
 jobs:
   windows:
-    # Windows only for now. To add macOS/Linux later, turn this into a matrix:
-    #   matrix: { include: [ {os: windows-latest, rid: win-x64}, {os: ubuntu-latest, rid: linux-x64}, {os: macos-latest, rid: osx-arm64} ] }
-    # The code is already cross-platform (Avalonia); only the packaging step below is Windows-specific.
+    # Windows only for now. The app code is cross-platform (Avalonia); only this packaging job is Windows-specific.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,31 +36,22 @@ jobs:
           -p:Version=${{ steps.ver.outputs.version }}
           -o publish
 
-      - name: Build installer with Velopack
-        shell: bash
+      - name: Install Inno Setup
+        shell: pwsh
         run: |
-          # keep the vpk tool on the same version as the Velopack library the app uses
-          VER=$(grep -o '"Velopack/[^"]*"' src/Panel.Desktop/obj/project.assets.json | head -1 | sed 's#"Velopack/##; s#"##')
-          echo "Velopack library version: $VER"
-          dotnet tool install -g vpk --version "$VER" || dotnet tool install -g vpk
-          vpk pack \
-            --packId PanelReader \
-            --packTitle Panel \
-            --packAuthors Panel \
-            --packVersion "${{ steps.ver.outputs.version }}" \
-            --packDir publish \
-            --mainExe Panel.exe \
-            --icon src/Panel.Desktop/Assets/icon.ico \
-            --outputDir Releases
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
 
-      - name: Upload installer + portable zip
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer\Panel.iss
+          Get-ChildItem Releases
+
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: Panel-Windows
-          path: Releases/*
-
-      - name: Publish GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Releases/*
+          name: Panel-Setup
+          path: Releases/Panel-Setup-*.exe
+          compression-level: 0      # the .exe is already compressed
