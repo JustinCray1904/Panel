@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using PanelApp.Core.Models;
+using PanelApp.Desktop.Services;
 using PanelApp.Desktop.ViewModels;
 
 namespace PanelApp.Desktop.Views;
@@ -40,6 +41,7 @@ public partial class LibraryView : UserControl
         CardList.KeyDown += OnCardKeyDown;
         ContinueList.SelectionChanged += OnContinueSelected;
         MoreButton.Click += (_, _) => ShowMoreMenu();
+        _ = new SmoothScroller(MainScroll);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -50,6 +52,7 @@ public partial class LibraryView : UserControl
         VM.BackdropRequested += c => { _pendingBackdrop = c; _backdropTimer.Stop(); _backdropTimer.Start(); };
         VM.FocusSearchRequested += () => { SearchBox.Focus(); SearchBox.SelectAll(); };
         VM.ClearSelectionRequested += () => CardList.SelectedItems?.Clear();
+        VM.SelectAllRequested += () => CardList.SelectAll();
     }
 
     public void ClearSelection() => CardList.SelectedItems?.Clear();
@@ -100,7 +103,7 @@ public partial class LibraryView : UserControl
 
     void OnCardDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (VM == null || VM.SelectMode) return;      // in Select mode a double-click would toggle twice, not open
+        if (VM == null || VM.SelectedCount > 1) return;   // with several selected, a double-click shouldn't open anything
         if ((e.Source as Control)?.DataContext is CardVm card) VM.OpenCard(card);
     }
 

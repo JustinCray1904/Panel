@@ -7,7 +7,7 @@ namespace PanelApp.Desktop.Services;
 /// <summary>Loads thumbnails as Avalonia bitmaps with a bounded LRU so big libraries stay light on RAM.</summary>
 public sealed class CoverCache
 {
-    const int Max = 500;
+    const int Max = 300;
     readonly ThumbnailService _thumbs;
     readonly Dictionary<string, Bitmap> _map = new();
     readonly LinkedList<string> _lru = new();
@@ -35,7 +35,7 @@ public sealed class CoverCache
         await _decode.WaitAsync(ct);
         try
         {
-            var bmp = await Task.Run(() => LoadFile(path, 240), ct);
+            var bmp = await Task.Run(() => LoadFile(path, 340), ct);
             if (bmp == null) return null;
             lock (_l)
             {

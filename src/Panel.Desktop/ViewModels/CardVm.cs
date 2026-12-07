@@ -41,6 +41,9 @@ public sealed partial class CardVm : ObservableObject
 
     public bool NoCover => Cover == null;
 
+    /// <summary>Flips to true a moment after the card is created, which plays its fade-and-rise animation.</summary>
+    [ObservableProperty] private bool _shown;
+
     public string Title => Comic?.DisplayTitle ?? Shelf?.Name ?? "";
 
     public string Subtitle

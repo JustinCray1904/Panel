@@ -4,11 +4,11 @@ using SkiaSharp;
 
 namespace PanelApp.Core;
 
-/// <summary>Generates 300 px-wide cover thumbnails into %LocalAppData%\Panel\Thumbnails\{hash}.jpg, on demand.</summary>
+/// <summary>Generates 420 px-wide cover thumbnails into %LocalAppData%\Panel\Thumbnails\{hash}.jpg, on demand.</summary>
 public sealed class ThumbnailService
 {
     readonly SemaphoreSlim _gate = new(2);
-    public string PathFor(string hash) => Path.Combine(AppPaths.ThumbDir, hash + ".jpg");
+    public string PathFor(string hash) => Path.Combine(AppPaths.ThumbDir, hash + "-420.jpg");
     public bool Exists(string hash) => File.Exists(PathFor(hash));
 
     public async Task<string?> EnsureAsync(ComicRecord c, bool force = false, CancellationToken ct = default)
@@ -36,9 +36,9 @@ public sealed class ThumbnailService
         {
             using var src = PageSourceFactory.Open(c.Path);
             if (src.PageCount == 0) return null;
-            using var bmp = src.DecodeBitmap(0, 300, out _, out _);
+            using var bmp = src.DecodeBitmap(0, 420, out _, out _);
             using var img = SKImage.FromBitmap(bmp);
-            using var data = img.Encode(SKEncodedImageFormat.Jpeg, 85);
+            using var data = img.Encode(SKEncodedImageFormat.Jpeg, 90);
             var tmp = outPath + ".tmp";
             using (var fs = File.Create(tmp)) data.SaveTo(fs);
             File.Move(tmp, outPath, true);

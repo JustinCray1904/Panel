@@ -6,3 +6,4 @@ public enum FitMode { Page = 0, Width = 1, Height = 2 }
 public enum PageLayout { Single = 0, Dual = 1, Scroll = 2 }
 public enum Backdrop { Black = 0, White = 1, Night = 2 }
 public enum ReadStatus { Unread, InProgress, Read }
+public enum ScrollColumn { Narrow = 0, Medium = 1, Full = 2 }

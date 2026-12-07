@@ -20,9 +20,6 @@
     <Grid IsVisible="{Binding IsReaderOpen}">
       <v:ReaderView x:Name="ReaderHost" DataContext="{Binding Reader}"/>
     </Grid>
-    <Grid IsVisible="{Binding IsSettingsOpen}">
-      <v:SettingsView DataContext="{Binding SettingsVm}"/>
-    </Grid>
 
     <!-- custom prompts: info cards float at the bottom; confirmations dim the window -->
     <Grid IsVisible="{Binding HasPrompt}">

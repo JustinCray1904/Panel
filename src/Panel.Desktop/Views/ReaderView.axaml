@@ -135,17 +135,24 @@
               </Button>
             </StackPanel>
           </Border>
-          <Border Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+          <Border IsVisible="{Binding ShowPagedControls}" Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
             <StackPanel Orientation="Horizontal" Spacing="2">
               <Button Classes="tab" Classes.active="{Binding IsLtr}" Content="LTR" Command="{Binding SetDirectionModeCommand}" CommandParameter="Ltr" ToolTip.Tip="Western comics: left to right"/>
               <Button Classes="tab" Classes.active="{Binding IsRtlActive}" Content="RTL" Command="{Binding SetDirectionModeCommand}" CommandParameter="Rtl" ToolTip.Tip="Manga: right to left (M)"/>
             </StackPanel>
           </Border>
-          <Border Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+          <Border IsVisible="{Binding ShowPagedControls}" Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
             <StackPanel Orientation="Horizontal" Spacing="2">
               <Button Classes="tab" Classes.active="{Binding IsFitPage}" Content="Fit page" Command="{Binding SetFitCommand}" CommandParameter="Page"/>
               <Button Classes="tab" Classes.active="{Binding IsFitWidth}" Content="Fit width" Command="{Binding SetFitCommand}" CommandParameter="Width"/>
               <Button Classes="tab" Classes.active="{Binding IsFitHeight}" Content="Fit height" Command="{Binding SetFitCommand}" CommandParameter="Height"/>
+            </StackPanel>
+          </Border>
+          <Border IsVisible="{Binding ShowScrollControls}" Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="tab" Classes.active="{Binding IsColNarrow}" Content="Narrow" Command="{Binding SetColumnCommand}" CommandParameter="Narrow" ToolTip.Tip="A slim reading column"/>
+              <Button Classes="tab" Classes.active="{Binding IsColMedium}" Content="Medium" Command="{Binding SetColumnCommand}" CommandParameter="Medium" ToolTip.Tip="A comfortable reading column"/>
+              <Button Classes="tab" Classes.active="{Binding IsColFull}" Content="Full width" Command="{Binding SetColumnCommand}" CommandParameter="Full" ToolTip.Tip="Fill the whole window"/>
             </StackPanel>
           </Border>
         </StackPanel>

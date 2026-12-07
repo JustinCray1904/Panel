@@ -55,6 +55,7 @@ public sealed partial class ReaderViewModel : ObservableObject
     [ObservableProperty] private bool _displayOpen;
     [ObservableProperty] private bool _bookmarksOpen;
     [ObservableProperty] private bool _isFullscreen;
+    [ObservableProperty] private ScrollColumn _scrollColumn = ScrollColumn.Medium;
 
     public IBrush BackdropBrush => Backdrop == Backdrop.White ? LightBrush : DarkBrush;
     public double NightDim => Backdrop == Backdrop.Night ? 0.32 : 0.0;
@@ -64,6 +65,13 @@ public sealed partial class ReaderViewModel : ObservableObject
     public bool IsSingle => Layout == PageLayout.Single;
     public bool IsDual => Layout == PageLayout.Dual;
     public bool IsScroll => Layout == PageLayout.Scroll;
+    public double ColumnWidthPx => ScrollColumn switch { ScrollColumn.Narrow => 640, ScrollColumn.Medium => 900, _ => 100000 };
+    public bool IsColNarrow => ScrollColumn == ScrollColumn.Narrow;
+    public bool IsColMedium => ScrollColumn == ScrollColumn.Medium;
+    public bool IsColFull => ScrollColumn == ScrollColumn.Full;
+    /// <summary>Direction and fit only mean something for paged layouts; scroll mode has its own column-width choice.</summary>
+    public bool ShowPagedControls => Layout != PageLayout.Scroll;
+    public bool ShowScrollControls => Layout == PageLayout.Scroll;
     public bool IsFitPage => Fit == FitMode.Page;
     public bool IsFitWidth => Fit == FitMode.Width;
     public bool IsFitHeight => Fit == FitMode.Height;
@@ -184,6 +192,7 @@ public sealed partial class ReaderViewModel : ObservableObject
         AutoCrop = series?.AutoCrop ?? false;
         Backdrop = (Backdrop)Math.Clamp(Store.Settings.BackdropMode, 0, 2);
         PageAnimation = Store.Settings.PageAnimation;
+        ScrollColumn = (ScrollColumn)Math.Clamp(Store.Settings.ScrollColumnMode, 0, 2);
     }
 
     public void Close()
@@ -206,6 +215,7 @@ public sealed partial class ReaderViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsSingle)); OnPropertyChanged(nameof(IsDual)); OnPropertyChanged(nameof(IsScroll));
         OnPropertyChanged(nameof(IsDualToggle));
+        OnPropertyChanged(nameof(ShowPagedControls)); OnPropertyChanged(nameof(ShowScrollControls));
         if (_loading || Pages == null) return;
         int page = CurrentPage;
         RebuildSpreads();
@@ -214,6 +224,14 @@ public sealed partial class ReaderViewModel : ObservableObject
         if (value == PageLayout.Scroll) ScrollRequested?.Invoke(page, 0);
         OnPropertyChanged(nameof(PageLabel));
         SaveSeries();
+    }
+
+    partial void OnScrollColumnChanged(ScrollColumn value)
+    {
+        OnPropertyChanged(nameof(ColumnWidthPx)); OnPropertyChanged(nameof(IsColNarrow)); OnPropertyChanged(nameof(IsColMedium)); OnPropertyChanged(nameof(IsColFull));
+        if (_loading) return;
+        Store.Settings.ScrollColumnMode = (int)value;
+        if (Pages != null) ConfigChanged?.Invoke();
     }
 
     partial void OnFitChanged(FitMode value)
@@ -442,6 +460,7 @@ public sealed partial class ReaderViewModel : ObservableObject
     [RelayCommand] private void ToggleFullscreen() => IsFullscreen = !IsFullscreen;
 
     [RelayCommand] private void SetLayout(string? v) { if (Enum.TryParse<PageLayout>(v, out var l)) Layout = l; }
+    [RelayCommand] private void SetColumn(string? v) { if (Enum.TryParse<ScrollColumn>(v, out var c)) ScrollColumn = c; }
     [RelayCommand] private void SetFit(string? v) { if (Enum.TryParse<FitMode>(v, out var f)) Fit = f; }
     [RelayCommand] private void SetBackdropMode(string? v) { if (Enum.TryParse<Backdrop>(v, out var b)) Backdrop = b; }
     [RelayCommand] private void SetDirectionMode(string? v) { if (Enum.TryParse<ReadDirection>(v, out var d)) Direction = d; }

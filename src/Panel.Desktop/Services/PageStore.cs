@@ -7,15 +7,25 @@ using PanelApp.Core.Pages;
 
 namespace PanelApp.Desktop.Services;
 
+/// <summary>One horizontal slice of a decoded page. Very tall pages are cut into slices so no single GPU image gets enormous.</summary>
+public sealed class PageTile
+{
+    public Bitmap Bitmap = null!;
+    public int Y;
+    public int Height;
+}
+
 public sealed class PageEntry
 {
-    public Bitmap? Bitmap;
+    public List<PageTile> Tiles = new();
+    public int PixelWidth, PixelHeight;
     public int RequestedWidth;
     public bool Failed;
     public string? Error;
     public int OrigW, OrigH;
     public bool HasCrop;
     public float CropL, CropT, CropR = 1f, CropB = 1f;
+    public bool Loaded => Tiles.Count > 0;
 }
 
 /// <summary>
@@ -33,6 +43,7 @@ public sealed class PageStore : IDisposable
     readonly int[] _pw, _ph;
     readonly object _keepLock = new();
     readonly Dictionary<int, Bitmap> _previews = new();
+    const int MaxTileHeight = 3072;
     readonly Queue<int> _previewOrder = new();
     HashSet<int> _keep = new();
     int _dimsVersion, _generation;
@@ -99,7 +110,7 @@ public sealed class PageStore : IDisposable
         if (_autoCrop == on) return;
         _autoCrop = on;
         _generation++;
-        foreach (var e in _entries.Values) e.Bitmap?.Dispose();
+        foreach (var e in _entries.Values) DisposeEntry(e);
         _entries.Clear(); _inflight.Clear();
         _dimsVersion++;
         Changed?.Invoke();
@@ -112,7 +123,7 @@ public sealed class PageStore : IDisposable
         var set = new HashSet<int>(keep);
         lock (_keepLock) _keep = set;
         foreach (var k in _entries.Keys.ToList())
-            if (!set.Contains(k)) { _entries[k].Bitmap?.Dispose(); _entries.Remove(k); }
+            if (!set.Contains(k)) { DisposeEntry(_entries[k]); _entries.Remove(k); }
     }
 
     public void Want(int page, int width)
@@ -137,8 +148,8 @@ public sealed class PageStore : IDisposable
                     return;
                 }
                 var d = _src.Decode(page, width, crop);
-                var bmp = ToBitmap(d);
-                Dispatcher.UIThread.Post(() => Complete(page, width, gen, d, bmp, null));
+                var tiles = ToTiles(d);
+                Dispatcher.UIThread.Post(() => Complete(page, width, gen, d, tiles, null));
             }
             catch (Exception ex)
             {
@@ -154,22 +165,24 @@ public sealed class PageStore : IDisposable
         if (_inflight.TryGetValue(page, out var w) && w == width) _inflight.Remove(page);
     }
 
-    void Complete(int page, int width, int gen, DecodedPage? d, Bitmap? bmp, string? error)
+    void Complete(int page, int width, int gen, DecodedPage? d, List<PageTile>? tiles, string? error)
     {
         ClearInflight(page, width);
         bool keep; lock (_keepLock) keep = _keep.Contains(page);
-        if (_disposed || gen != _generation || !keep) { bmp?.Dispose(); return; }
+        if (_disposed || gen != _generation || !keep) { DeferDispose(tiles); return; }
 
-        if (error != null || d == null || bmp == null)
+        if (error != null || d == null || tiles == null || tiles.Count == 0)
         {
+            if (_entries.TryGetValue(page, out var prev)) DisposeEntry(prev);
             _entries[page] = new PageEntry { Failed = true, Error = error ?? "Could not load this page." };
             Changed?.Invoke();
             return;
         }
-        if (_entries.TryGetValue(page, out var old)) old.Bitmap?.Dispose();
+        if (_entries.TryGetValue(page, out var old)) DisposeEntry(old);
         _entries[page] = new PageEntry
         {
-            Bitmap = bmp, RequestedWidth = width, OrigW = d.OrigWidth, OrigH = d.OrigHeight,
+            Tiles = tiles, PixelWidth = d.Width, PixelHeight = d.Height,
+            RequestedWidth = width, OrigW = d.OrigWidth, OrigH = d.OrigHeight,
             HasCrop = d.HasCrop, CropL = d.CropL, CropT = d.CropT, CropR = d.CropR, CropB = d.CropB
         };
         if (_pw[page] != d.OrigWidth || _ph[page] != d.OrigHeight)
@@ -180,6 +193,35 @@ public sealed class PageStore : IDisposable
         }
         Changed?.Invoke();
     }
+
+    /// <summary>Cuts a decoded page into slices of at most MaxTileHeight rows (cropped pages stay whole).</summary>
+    static List<PageTile> ToTiles(DecodedPage d)
+    {
+        var list = new List<PageTile>();
+        int step = d.HasCrop || d.Height <= MaxTileHeight ? d.Height : MaxTileHeight;
+        for (int y0 = 0; y0 < d.Height; y0 += step)
+        {
+            int h = Math.Min(step, d.Height - y0);
+            var wb = new WriteableBitmap(new PixelSize(d.Width, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using (var fb = wb.Lock())
+            {
+                for (int y = 0; y < h; y++)
+                    Marshal.Copy(d.Bgra, (y0 + y) * d.RowBytes, fb.Address + y * fb.RowBytes, d.Width * 4);
+            }
+            list.Add(new PageTile { Bitmap = wb, Y = y0, Height = h });
+        }
+        return list;
+    }
+
+    /// <summary>The renderer may still be drawing an image this very frame, so free it a moment later rather than instantly.</summary>
+    static void DeferDispose(Bitmap? b)
+    {
+        if (b == null) return;
+        try { DispatcherTimer.RunOnce(() => { try { b.Dispose(); } catch { } }, TimeSpan.FromSeconds(2)); }
+        catch { }
+    }
+    static void DeferDispose(IEnumerable<PageTile>? tiles) { if (tiles != null) foreach (var t in tiles) DeferDispose(t.Bitmap); }
+    static void DisposeEntry(PageEntry e) => DeferDispose(e.Tiles);
 
     static Bitmap ToBitmap(DecodedPage d)
     {
@@ -216,9 +258,9 @@ public sealed class PageStore : IDisposable
         if (_disposed) return;
         _disposed = true;
         _cts.Cancel();
-        foreach (var e in _entries.Values) e.Bitmap?.Dispose();
+        foreach (var e in _entries.Values) DisposeEntry(e);
         _entries.Clear();
-        foreach (var b in _previews.Values) b.Dispose();
+        foreach (var b in _previews.Values) DeferDispose(b);
         _previews.Clear();
         try { _src.Dispose(); } catch { }
     }

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,6 +36,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     public event Action<ComicRecord?>? BackdropRequested;
     public event Action? FocusSearchRequested;
     public event Action? ClearSelectionRequested;
+    public event Action? SelectAllRequested;
 
     [ObservableProperty] private LibraryScope _scope = LibraryScope.Home;
     [ObservableProperty] private ShelfNodeVm? _selectedShelfNode;
@@ -42,7 +44,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private StatusFilter _filter = StatusFilter.All;
     [ObservableProperty] private int _sortIndex;
     [ObservableProperty] private double _thumbSize = 185;
-    [ObservableProperty] private bool _selectMode;
+    [ObservableProperty] private bool _sidebarCollapsed;
+    [ObservableProperty] private GridLength _sidebarWidth = new(248);
+    double _sidebarCurrent = 248;
+    readonly DispatcherTimer _sidebarTimer;
     [ObservableProperty] private string _heading = "Library";
     [ObservableProperty] private string _countText = "";
     [ObservableProperty] private bool _showContinue;
@@ -77,13 +82,24 @@ public sealed partial class LibraryViewModel : ObservableObject
     public bool IsFilterInProgress => Filter == StatusFilter.InProgress;
     public bool IsFilterRead => Filter == StatusFilter.Read;
     public bool IsFilterFavorites => Filter == StatusFilter.Favorites;
-    public SelectionMode ListSelectionMode => SelectMode ? (SelectionMode.Multiple | SelectionMode.Toggle) : SelectionMode.Multiple;
+    /// <summary>Once something is selected, plain clicks add/remove cards; before that a click selects just that one.</summary>
+    public SelectionMode ListSelectionMode => HasSelection ? (SelectionMode.Multiple | SelectionMode.Toggle) : SelectionMode.Multiple;
+    public bool SidebarExpanded => !SidebarCollapsed;
+    public HorizontalAlignment NavAlignment => SidebarCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+    public SettingsViewModel SettingsVm => _main.SettingsVm;
+    public bool SettingsOpen => _main.IsSettingsOpen;
     public bool HasBookmarks => DrawerBookmarks.Count > 0;
 
     public LibraryViewModel(MainViewModel main)
     {
         _main = main;
         _thumbSize = Store.Settings.ThumbSize;
+        _sidebarCollapsed = Store.Settings.SidebarCollapsed;
+        _sidebarCurrent = _sidebarCollapsed ? 68 : 248;
+        _sidebarWidth = new GridLength(_sidebarCurrent);
+        _sidebarTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(12) };
+        _sidebarTimer.Tick += (_, _) => StepSidebar();
+        main.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsSettingsOpen)) OnPropertyChanged(nameof(SettingsOpen)); };
         _searchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); _limit = PageSize; Rebuild(); };
         DrawerBookmarks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasBookmarks));
@@ -111,8 +127,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     partial void OnIsEmptyChanged(bool value) { OnPropertyChanged(nameof(ShowOnboarding)); OnPropertyChanged(nameof(ShowNoMatches)); }
     partial void OnHasSourcesChanged(bool value) { OnPropertyChanged(nameof(ShowOnboarding)); OnPropertyChanged(nameof(ShowNoMatches)); }
     partial void OnScopeChanged(LibraryScope value) { OnPropertyChanged(nameof(IsHome)); OnPropertyChanged(nameof(IsAll)); }
-    partial void OnSelectModeChanged(bool value) => OnPropertyChanged(nameof(ListSelectionMode));
-    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasSelection));
+    partial void OnSelectedCountChanged(int value) { OnPropertyChanged(nameof(HasSelection)); OnPropertyChanged(nameof(ListSelectionMode)); }
+    partial void OnSidebarCollapsedChanged(bool value) { OnPropertyChanged(nameof(SidebarExpanded)); OnPropertyChanged(nameof(NavAlignment)); }
     partial void OnThumbSizeChanged(double value)
     {
         foreach (var c in Cards) c.CardWidth = value;
@@ -121,6 +137,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     partial void OnSelectedShelfNodeChanged(ShelfNodeVm? value)
     {
         if (_navigating || value == null) return;
+        _main.IsSettingsOpen = false;
         _currentShelf = value.Shelf;
         Scope = LibraryScope.Shelf;
         _searchTimer.Stop(); Search = ""; _searchTimer.Stop();
@@ -132,6 +149,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private void GoHome()
     {
+        _main.IsSettingsOpen = false;
         _navigating = true; SelectedShelfNode = null; _currentShelf = null; Scope = LibraryScope.Home; _navigating = false;
         ClearSearchSilently(); _limit = PageSize; Rebuild();
     }
@@ -139,6 +157,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private void GoAll()
     {
+        _main.IsSettingsOpen = false;
         _navigating = true; SelectedShelfNode = null; _currentShelf = null; Scope = LibraryScope.All; _navigating = false;
         ClearSearchSilently(); _limit = PageSize; Rebuild();
     }
@@ -147,6 +166,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public void NavigateTo(ShelfNode shelf)
     {
+        _main.IsSettingsOpen = false;
         _navigating = true;
         _currentShelf = shelf; Scope = LibraryScope.Shelf;
         ClearSearchSilently();
@@ -168,7 +188,32 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     [RelayCommand] private void ShowMore() { _limit += PageSize; Rebuild(); }
-    [RelayCommand] private void OpenSettings() { _main.SettingsVm.Refresh(); _main.IsSettingsOpen = true; }
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        if (_main.IsSettingsOpen) { _main.IsSettingsOpen = false; return; }
+        _main.SettingsVm.Refresh();
+        _main.IsSettingsOpen = true;
+    }
+
+    [RelayCommand]
+    private void ToggleSidebar()
+    {
+        SidebarCollapsed = !SidebarCollapsed;
+        Store.Settings.SidebarCollapsed = SidebarCollapsed;
+        if (!_sidebarTimer.IsEnabled) _sidebarTimer.Start();
+    }
+
+    void StepSidebar()
+    {
+        double target = SidebarCollapsed ? 68 : 248;
+        double d = target - _sidebarCurrent;
+        if (Math.Abs(d) < 1) { _sidebarCurrent = target; _sidebarTimer.Stop(); }
+        else _sidebarCurrent += d * 0.28;
+        SidebarWidth = new GridLength(_sidebarCurrent);
+    }
+
+    [RelayCommand] private void SelectAll() => SelectAllRequested?.Invoke();
     public void FocusSearch() => FocusSearchRequested?.Invoke();
 
     ShelfNodeVm? FindNode(ShelfNode shelf, bool expand)
@@ -303,6 +348,24 @@ public sealed partial class LibraryViewModel : ObservableObject
         foreach (var c in Cards) c.StartLoad(ct);
         foreach (var c in ContinueCards) c.StartLoad(ct);
         RaiseBackdrop();
+        _ = RevealAsync(Cards.Concat(ContinueCards).ToList(), ct);
+    }
+
+    /// <summary>Cards rise and fade in one after another (the first screenful only, so big libraries never feel slow).</summary>
+    static async Task RevealAsync(List<CardVm> cards, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(30, ct);
+            int i = 0;
+            foreach (var c in cards)
+            {
+                if (ct.IsCancellationRequested) return;
+                c.Shown = true;
+                if (i++ < 30) await Task.Delay(24, ct);
+            }
+        }
+        catch (OperationCanceledException) { }
     }
 
     void BuildBreadcrumbs()
@@ -321,7 +384,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         ContinueCards.Clear();
         if (ContinueAllowed(!string.IsNullOrWhiteSpace(Search)))
-            foreach (var c in Store.ContinueReading()) { var card = new CardVm(c, _main.Covers, ThumbSize); ContinueCards.Add(card); card.StartLoad(_loadCts?.Token ?? CancellationToken.None); }
+            foreach (var c in Store.ContinueReading()) { var card = new CardVm(c, _main.Covers, ThumbSize) { Shown = true }; ContinueCards.Add(card); card.StartLoad(_loadCts?.Token ?? CancellationToken.None); }
         ShowContinue = ContinueCards.Count > 0;
         ShowBrowseLabel = ShowContinue && HasCards;
     }

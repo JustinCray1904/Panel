@@ -34,6 +34,11 @@ Titles are tidied for display ("Overgeared (Team Argo) #228 – Chapter 228" sho
 Press `?` in the reader for the full list. Highlights: arrows / A D turn pages, Space scrolls then turns,
 M flips manga direction, 1/2/3 layout, F fullscreen, G go to page, B bookmark, Ctrl+wheel zoom.
 
+## If Panel freezes or closes while reading
+
+Open **Settings → Compatibility** and turn on *Software rendering*, then restart Panel. It draws with the CPU
+instead of the graphics card. Crash details are written to `%LocalAppData%\Panel\logs`.
+
 ## Where your data lives
 
 `%LocalAppData%\Panel` (database `panel.db`, thumbnails, crash logs). If a `panel.db` file sits next to `Panel.exe`, Panel runs in portable mode and keeps everything there.

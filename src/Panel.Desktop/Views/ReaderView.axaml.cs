@@ -69,7 +69,7 @@ public partial class ReaderView : UserControl
     {
         var vm = VM;
         if (vm == null) return;
-        Surface.Configure(vm.Layout, vm.Fit, vm.Direction);
+        Surface.Configure(vm.Layout, vm.Fit, vm.Direction, vm.ColumnWidthPx);
         Surface.SetSpreads(vm.Spreads, vm.SpreadIndex);
     }
 

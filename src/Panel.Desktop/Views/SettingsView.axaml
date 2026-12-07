@@ -2,20 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="PanelApp.Desktop.Views.SettingsView">
   <Grid Background="#121417" RowDefinitions="Auto,*">
-    <Border Grid.Row="0" Background="#171A1F" BorderBrush="#252932" BorderThickness="0,0,0,1" Padding="22,14">
-      <Grid ColumnDefinitions="Auto,*">
-        <Button Classes="pill" Command="{Binding CloseCommand}" Padding="14,8">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{DynamicResource IconBack}" Width="15" Height="15"/>
-            <TextBlock Text="Back" FontWeight="SemiBold"/>
-          </StackPanel>
-        </Button>
-        <TextBlock Grid.Column="1" Text="Settings" FontSize="22" FontWeight="Bold" Foreground="#F3EFE6" Margin="20,0,0,0" VerticalAlignment="Center"/>
-      </Grid>
+    <Border Grid.Row="0" Background="#171A1F" BorderBrush="#252932" BorderThickness="0,0,0,1" Padding="30,20">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Settings" FontSize="26" FontWeight="Bold" Foreground="#F3EFE6"/>
+        <TextBlock Text="Everything is saved automatically." Classes="muted" FontSize="12"/>
+      </StackPanel>
     </Border>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-      <StackPanel MaxWidth="840" HorizontalAlignment="Stretch" Margin="36,28,36,64" Spacing="20">
+    <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel HorizontalAlignment="Stretch" Margin="30,26,30,64" Spacing="20">
 
         <!-- Library -->
         <Border Background="#171A1F" BorderBrush="#252932" BorderThickness="1" CornerRadius="14" Padding="26,22">
@@ -53,6 +48,30 @@
                 <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{DynamicResource IconUndo}" Width="14" Height="14"/><TextBlock Text="Restore hidden comics"/></StackPanel>
               </Button>
             </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Appearance -->
+        <Border Background="#171A1F" BorderBrush="#252932" BorderThickness="1" CornerRadius="14" Padding="26,22">
+          <StackPanel Spacing="16">
+            <StackPanel Spacing="3">
+              <TextBlock Text="Appearance" FontSize="17" FontWeight="Bold" Foreground="#F3EFE6"/>
+              <TextBlock Text="How the library looks." Classes="muted" FontSize="12"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2" Margin="0,0,24,0" VerticalAlignment="Center">
+                <TextBlock Text="Cover size" FontWeight="SemiBold" Foreground="#F3EFE6"/>
+                <TextBlock Text="How large the covers are in your library." Classes="muted" FontSize="12"/>
+              </StackPanel>
+              <Border Grid.Column="1" Background="#1B1E24" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="18" Padding="3">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <Button Classes="tab" Classes.active="{Binding IsCover0}" Content="Small" Command="{Binding SetCoverSizeCommand}" CommandParameter="0"/>
+                  <Button Classes="tab" Classes.active="{Binding IsCover1}" Content="Medium" Command="{Binding SetCoverSizeCommand}" CommandParameter="1"/>
+                  <Button Classes="tab" Classes.active="{Binding IsCover2}" Content="Large" Command="{Binding SetCoverSizeCommand}" CommandParameter="2"/>
+                  <Button Classes="tab" Classes.active="{Binding IsCover3}" Content="Extra large" Command="{Binding SetCoverSizeCommand}" CommandParameter="3"/>
+                </StackPanel>
+              </Border>
+            </Grid>
           </StackPanel>
         </Border>
 
@@ -125,6 +144,20 @@
                 <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{DynamicResource IconTrash}" Width="14" Height="14"/><TextBlock Text="Clear cover cache"/></StackPanel>
               </Button>
             </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Compatibility -->
+        <Border Background="#171A1F" BorderBrush="#252932" BorderThickness="1" CornerRadius="14" Padding="26,22">
+          <StackPanel Spacing="16">
+            <TextBlock Text="Compatibility" FontSize="17" FontWeight="Bold" Foreground="#F3EFE6"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2" Margin="0,0,24,0">
+                <TextBlock Text="Software rendering" FontWeight="SemiBold" Foreground="#F3EFE6"/>
+                <TextBlock Text="Draw with the CPU instead of the graphics card. Try this if Panel freezes or closes unexpectedly while reading. Takes effect after a restart." Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" VerticalAlignment="Center" IsChecked="{Binding SoftwareRendering, Mode=TwoWay}"/>
+            </Grid>
           </StackPanel>
         </Border>
 

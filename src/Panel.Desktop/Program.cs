@@ -14,6 +14,12 @@ internal static class Program
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        var builder = AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
+        // Compatibility mode (Settings): CPU drawing, for machines where GPU drawing crashes or freezes.
+        if (OperatingSystem.IsWindows() && RenderingPrefs.SoftwareRequested)
+            builder = builder.With(new Win32PlatformOptions { RenderingMode = new[] { Win32RenderingMode.Software } });
+        return builder;
+    }
 }

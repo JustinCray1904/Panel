@@ -16,6 +16,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _autoOnline;
     [ObservableProperty] private bool _pageAnimation;
     [ObservableProperty] private bool _cleanTitles = true;
+    [ObservableProperty] private bool _softwareRendering;
+    [ObservableProperty] private int _coverSizeIndex = 1;
+
+    static readonly double[] CoverSizes = { 150, 185, 220, 260 };
+    public bool IsCover0 => CoverSizeIndex == 0;
+    public bool IsCover1 => CoverSizeIndex == 1;
+    public bool IsCover2 => CoverSizeIndex == 2;
+    public bool IsCover3 => CoverSizeIndex == 3;
     [ObservableProperty] private bool _showOfflineNotice = true;
 
     public ObservableCollection<SourceInfo> Sources { get; } = new();
@@ -36,6 +44,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         _loading = true;
         var s = _main.Store.Settings;
         CleanTitles = s.CleanTitles;
+        SoftwareRendering = RenderingPrefs.SoftwareRequested;
+        var size = s.ThumbSize; int best = 0;
+        for (int i = 1; i < CoverSizes.Length; i++) if (Math.Abs(CoverSizes[i] - size) < Math.Abs(CoverSizes[best] - size)) best = i;
+        CoverSizeIndex = best;
         OnlineEnabled = s.OnlineEnabled; AutoOnline = s.AutoOnline; PageAnimation = s.PageAnimation;
         ShowOfflineNotice = !s.OfflineNoticeHidden;
         Sources.Clear();
@@ -50,6 +62,29 @@ public sealed partial class SettingsViewModel : ObservableObject
         _main.Store.RefreshTitles();
         _main.Library.Rebuild();
     }
+    partial void OnCoverSizeIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsCover0)); OnPropertyChanged(nameof(IsCover1)); OnPropertyChanged(nameof(IsCover2)); OnPropertyChanged(nameof(IsCover3));
+        if (_loading) return;
+        _main.Library.ThumbSize = CoverSizes[value];
+        _main.Store.Settings.ThumbSize = CoverSizes[value];
+    }
+
+    [RelayCommand]
+    private void SetCoverSize(string? index)
+    {
+        if (int.TryParse(index, out var i)) CoverSizeIndex = Math.Clamp(i, 0, CoverSizes.Length - 1);
+    }
+
+    partial void OnSoftwareRenderingChanged(bool value)
+    {
+        if (_loading) return;
+        RenderingPrefs.Set(value);
+        _ = _main.ShowPromptAsync(Prompts.Info("Restart Panel to apply",
+            value ? "Compatibility mode draws with your CPU instead of your graphics card. Close and reopen Panel to switch."
+                  : "Panel will use your graphics card again the next time it starts.", "OK", false, 10));
+    }
+
     partial void OnCleanTitlesChanged(bool value)
     {
         if (_loading) return;

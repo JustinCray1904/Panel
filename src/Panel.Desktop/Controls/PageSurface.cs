@@ -43,7 +43,7 @@ public sealed class PageSurface : Control
     DateTime _lastWheelTurn = DateTime.MinValue;
     double? _target;                 // where an eased scroll is heading
     DispatcherTimer? _anim;
-    const double MaxColumn = 980;    // vertical-scroll pages sit in a centred reading column
+    double _columnMax = 900;         // vertical-scroll pages sit in a centred reading column of this width
 
     static readonly IBrush PlaceholderBrush = new SolidColorBrush(Color.FromArgb(34, 128, 128, 128));
     static readonly IBrush ErrorBrush = new SolidColorBrush(Color.FromRgb(200, 90, 80));
@@ -76,8 +76,9 @@ public sealed class PageSurface : Control
         InvalidateVisual();
     }
 
-    public void Configure(PageLayout layout, FitMode fit, ReadDirection dir)
+    public void Configure(PageLayout layout, FitMode fit, ReadDirection dir, double columnWidth)
     {
+        _columnMax = columnWidth <= 0 ? 900 : columnWidth;
         if (layout != _layout) { _target = null; _zoom = 1; _reset = ResetTarget.Top; _anchorValid = false; _reportedPage = -1; _panX = 0; _panY = 0; }
         _layout = layout; _fit = fit; _dir = dir;
         InvalidateVisual();
@@ -122,7 +123,7 @@ public sealed class PageSurface : Control
 
     void StartAnimation()
     {
-        _anim ??= new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(8) };
+        _anim ??= new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(12) };
         _anim.Tick -= OnAnimTick;
         _anim.Tick += OnAnimTick;
         if (!_anim.IsEnabled) _anim.Start();
@@ -201,7 +202,7 @@ public sealed class PageSurface : Control
         int n = _store!.PageCount;
         if (n == 0) return;
         if (_tops.Length != n + 1) _tops = new double[n + 1];
-        double w = Math.Min(vw, MaxColumn) * _zoom, y = 0;
+        double w = Math.Min(vw, _columnMax) * _zoom, y = 0;
         for (int i = 0; i < n; i++)
         {
             var d = _store.GetDims(i);
@@ -263,7 +264,7 @@ public sealed class PageSurface : Control
     }
 
     // ------------------------------------------------------------------ rendering
-    static int Bucket(double px) => (int)Math.Clamp(Math.Ceiling(px / 256.0) * 256.0, 256, 4096);
+    static int Bucket(double px) => (int)Math.Clamp(Math.Ceiling(px / 64.0) * 64.0, 256, 4096);
 
     public override void Render(DrawingContext ctx)
     {
@@ -278,29 +279,51 @@ public sealed class PageSurface : Control
         foreach (var (page, dest) in _placed) maxPx = Math.Max(maxPx, Bucket(dest.Width * rs));
         UpdateWindow(maxPx);
 
-        using var clip = ctx.PushClip(new Rect(0, 0, b.Width, b.Height));
-        foreach (var (page, dest) in _placed)
+        try
         {
-            _store.Want(page, Bucket(dest.Width * rs));
-            var e = _store.TryGet(page);
-            if (e?.Bitmap != null)
+            using var clip = ctx.PushClip(new Rect(0, 0, b.Width, b.Height));
+            foreach (var (page, dest) in _placed)
             {
-                int bw = e.Bitmap.PixelSize.Width, bh = e.Bitmap.PixelSize.Height;
-                var src = e.HasCrop
-                    ? new Rect(e.CropL * bw, e.CropT * bh, Math.Max(1, (e.CropR - e.CropL) * bw), Math.Max(1, (e.CropB - e.CropT) * bh))
-                    : new Rect(0, 0, bw, bh);
-                ctx.DrawImage(e.Bitmap, src, dest);
-            }
-            else
-            {
-                ctx.DrawRectangle(PlaceholderBrush, null, dest);
-                if (e?.Failed == true)
+                _store.Want(page, Bucket(dest.Width * rs));
+                var e = _store.TryGet(page);
+                if (e != null && e.Loaded) DrawEntry(ctx, e, dest);
+                else
                 {
-                    var ft = new FormattedText($"Page {page + 1} couldn't be loaded", CultureInfo.InvariantCulture,
-                        FlowDirection.LeftToRight, Typeface.Default, 15, ErrorBrush);
-                    ctx.DrawText(ft, new Point(dest.X + Math.Max(8, (dest.Width - ft.Width) / 2), dest.Y + Math.Min(dest.Height / 2, 200)));
+                    ctx.DrawRectangle(PlaceholderBrush, null, dest);
+                    if (e?.Failed == true)
+                    {
+                        var ft = new FormattedText($"Page {page + 1} couldn't be loaded", CultureInfo.InvariantCulture,
+                            FlowDirection.LeftToRight, Typeface.Default, 15, ErrorBrush);
+                        ctx.DrawText(ft, new Point(dest.X + Math.Max(8, (dest.Width - ft.Width) / 2), dest.Y + Math.Min(dest.Height / 2, 200)));
+                    }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            // A single bad frame (e.g. an image released a moment too early) must never take the app down.
+            CrashLog.Write(ex);
+        }
+    }
+
+    static void DrawEntry(DrawingContext ctx, PageEntry e, Rect dest)
+    {
+        if (e.HasCrop && e.Tiles.Count == 1)
+        {
+            var t = e.Tiles[0];
+            int bw = t.Bitmap.PixelSize.Width, bh = t.Bitmap.PixelSize.Height;
+            var src = new Rect(e.CropL * bw, e.CropT * bh, Math.Max(1, (e.CropR - e.CropL) * bw), Math.Max(1, (e.CropB - e.CropT) * bh));
+            ctx.DrawImage(t.Bitmap, src, dest);
+            return;
+        }
+        double sy = dest.Height / Math.Max(1, e.PixelHeight);
+        for (int i = 0; i < e.Tiles.Count; i++)
+        {
+            var t = e.Tiles[i];
+            // Slices butt against each other; overlap by a pixel so scaling never leaves a hairline seam.
+            double overlap = i < e.Tiles.Count - 1 ? 1 : 0;
+            var td = new Rect(dest.X, dest.Y + t.Y * sy, dest.Width, t.Height * sy + overlap);
+            ctx.DrawImage(t.Bitmap, new Rect(0, 0, t.Bitmap.PixelSize.Width, t.Height), td);
         }
     }
 

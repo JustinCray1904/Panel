@@ -36,6 +36,7 @@
     <StreamGeometry x:Key="IconPageScroll">F0 M7 2h10v20H7V2zm2 2v7h6V4H9zm0 9v7h6v-7H9z</StreamGeometry>
     <StreamGeometry x:Key="IconBackspace">M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z</StreamGeometry>
     <StreamGeometry x:Key="IconUndo">M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z</StreamGeometry>
+    <StreamGeometry x:Key="IconMenu">M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z</StreamGeometry>
     <StreamGeometry x:Key="IconSelect">M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z</StreamGeometry>
   </Styles.Resources>
 
@@ -181,6 +182,22 @@
   <Style Selector="ListBox.cards ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2EF1B93A"/><Setter Property="BorderBrush" Value="#F1B93A"/></Style>
 
   <Style Selector="ProgressBar.cover"><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="4"/><Setter Property="Foreground" Value="#F1B93A"/><Setter Property="Background" Value="#B3000000"/></Style>
+
+  <!-- Library cards: rise and fade in when they appear (filters, search, folders) -->
+  <Style Selector="StackPanel.card">
+    <Setter Property="Opacity" Value="0"/>
+    <Setter Property="RenderTransform" Value="translate(0px, 18px)"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.4" Easing="CubicEaseOut"/>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.4" Easing="CubicEaseOut"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="StackPanel.card.shown">
+    <Setter Property="Opacity" Value="1"/>
+    <Setter Property="RenderTransform" Value="translate(0px, 0px)"/>
+  </Style>
 
   <!-- Reader HUD -->
   <Style Selector="Border.hud">
