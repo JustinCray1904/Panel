@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
+using SharpCompress.Archives;
 using SharpCompress.Archives.Tar;
 using SkiaSharp;
 
@@ -32,42 +33,105 @@ public abstract class ArchivePageSource : PageSource
         using var reader = new StreamReader(s, Encoding.UTF8, true);
         return reader.ReadToEnd();
     }
+
+    protected static string DescribeExtensions(IEnumerable<string> names)
+    {
+        var groups = names.Select(n => Path.GetExtension(n).ToLowerInvariant())
+            .Select(e => e.Length == 0 ? "(no extension)" : e)
+            .GroupBy(e => e).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key);
+        return string.Join(", ", groups);
+    }
 }
 
 /// <summary>CBZ / ZIP, and EPUB (images only, in reading order).</summary>
 public sealed class ZipPageSource : ArchivePageSource
 {
+    readonly string _path;
     readonly ZipArchive _zip;
     readonly List<ZipArchiveEntry> _entries;
     readonly ZipArchiveEntry? _info;
+    readonly object _fallbackLock = new();
+    SharpCompress.Archives.Zip.ZipArchive? _fallback;
+    string? _emptyReason;
 
     public ZipPageSource(string path, bool epub = false)
     {
+        _path = path;
         var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         try { _zip = new ZipArchive(fs, ZipArchiveMode.Read, leaveOpen: false); }
         catch { fs.Dispose(); throw; }
 
-        List<ZipArchiveEntry>? ordered = null;
-        if (epub) ordered = EpubOrder.TryOrder(_zip);
-        _entries = ordered ?? _zip.Entries
-            .Where(e => e.Length > 0 && Formats.IsImage(e.FullName) && !IsJunk(e.FullName))
-            .OrderBy(e => e.FullName, NaturalComparer.Instance)
-            .ToList();
+        var all = _zip.Entries.Where(e => e.Length > 0 && !IsJunk(e.FullName)).ToList();
+        List<ZipArchiveEntry>? ordered = epub ? EpubOrder.TryOrder(_zip) : null;
+        _entries = ordered ?? all.Where(e => Formats.IsImage(e.FullName))
+                                 .OrderBy(e => e.FullName, NaturalComparer.Instance).ToList();
+
+        if (_entries.Count == 0 && all.Count > 0)
+        {
+            // Pages with no (or an odd) extension: recognise them by their first bytes instead.
+            var sniffed = new List<ZipArchiveEntry>();
+            foreach (var e in all.Take(4000)) if (LooksLikeImage(e)) sniffed.Add(e);
+            _entries = sniffed.OrderBy(e => e.FullName, NaturalComparer.Instance).ToList();
+            if (_entries.Count == 0)
+                _emptyReason = $"The archive holds {all.Count} file(s) but none are images Panel can read (found: {DescribeExtensions(all.Select(e => e.FullName))}).";
+        }
+        else if (all.Count == 0) _emptyReason = "The archive is empty.";
+
         _info = _zip.Entries.FirstOrDefault(e => string.Equals(e.Name, "ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
     }
 
+    static bool LooksLikeImage(ZipArchiveEntry e)
+    {
+        try
+        {
+            using var s = e.Open();
+            var b = new byte[16];
+            int n = s.ReadAtLeast(b, b.Length, throwOnEndOfStream: false);
+            return ContainerSniffer.IsImageHeader(b, n);
+        }
+        catch { return false; }
+    }
+
     protected override int EntryCount => _entries.Count;
+    public override string? EmptyReason => _emptyReason;
 
     protected override byte[] ReadEntry(int index)
     {
         var e = _entries[index];
-        lock (_zip)
+        try
         {
-            using var s = e.Open();
-            using var ms = new MemoryStream((int)Math.Min(Math.Max(e.Length, 0), int.MaxValue));
-            s.CopyTo(ms);
-            return ms.ToArray();
+            lock (_zip)
+            {
+                using var s = e.Open();
+                using var ms = new MemoryStream((int)Math.Min(Math.Max(e.Length, 0), int.MaxValue));
+                s.CopyTo(ms);
+                return ms.ToArray();
+            }
         }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidDataException or IOException)
+        {
+            // Compression method the built-in reader doesn't know (LZMA, PPMd, Deflate64...): let SharpCompress try.
+            return ReadViaSharpCompress(e.FullName, ex);
+        }
+    }
+
+    byte[] ReadViaSharpCompress(string key, Exception original)
+    {
+        try
+        {
+            lock (_fallbackLock)
+            {
+                _fallback ??= SharpCompress.Archives.Zip.ZipArchive.Open(_path);
+                string Norm(string? k) => (k ?? "").Replace('\\', '/');
+                var entry = _fallback.Entries.FirstOrDefault(x => string.Equals(Norm(x.Key), Norm(key), StringComparison.OrdinalIgnoreCase));
+                if (entry == null) throw original;
+                using var s = entry.OpenEntryStream();
+                using var ms = new MemoryStream();
+                s.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+        catch { throw original; }
     }
 
     public override string? ReadComicInfoXml()
@@ -77,7 +141,11 @@ public sealed class ZipPageSource : ArchivePageSource
         catch { return null; }
     }
 
-    public override void Dispose() { lock (_zip) _zip.Dispose(); }
+    public override void Dispose()
+    {
+        lock (_zip) _zip.Dispose();
+        lock (_fallbackLock) { _fallback?.Dispose(); _fallback = null; }
+    }
 }
 
 /// <summary>Finds the page images of an image-based EPUB by walking the spine.</summary>
@@ -143,25 +211,27 @@ static class EpubOrder
     }
 }
 
-/// <summary>CBT / TAR via SharpCompress.</summary>
-public sealed class TarPageSource : ArchivePageSource
+/// <summary>CBT / TAR, and ZIPs the built-in reader couldn't handle, via SharpCompress.</summary>
+public sealed class SharpArchivePageSource : ArchivePageSource
 {
-    readonly TarArchive _archive;
-    readonly List<TarArchiveEntry> _entries;
-    readonly TarArchiveEntry? _info;
+    readonly IArchive _archive;
+    readonly List<IArchiveEntry> _entries;
+    readonly IArchiveEntry? _info;
+    readonly string? _emptyReason;
 
-    public TarPageSource(string path)
+    public SharpArchivePageSource(string path, bool zip)
     {
-        _archive = TarArchive.Open(path);
-        _entries = _archive.Entries
-            .Where(e => !e.IsDirectory && e.Key != null && Formats.IsImage(e.Key) && !IsJunk(e.Key))
-            .OrderBy(e => e.Key!, NaturalComparer.Instance)
-            .ToList();
-        _info = _archive.Entries.FirstOrDefault(e => !e.IsDirectory && e.Key != null &&
-            e.Key.EndsWith("ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
+        _archive = zip ? (IArchive)SharpCompress.Archives.Zip.ZipArchive.Open(path) : TarArchive.Open(path);
+        var files = _archive.Entries.Where(e => !e.IsDirectory && e.Key != null && !IsJunk(e.Key)).ToList();
+        _entries = files.Where(e => Formats.IsImage(e.Key!)).OrderBy(e => e.Key!, NaturalComparer.Instance).ToList();
+        if (_entries.Count == 0)
+            _emptyReason = files.Count == 0 ? "The archive is empty."
+                : $"The archive holds {files.Count} file(s) but none are images Panel can read (found: {DescribeExtensions(files.Select(f => f.Key!))}).";
+        _info = files.FirstOrDefault(e => e.Key!.EndsWith("ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
     }
 
     protected override int EntryCount => _entries.Count;
+    public override string? EmptyReason => _emptyReason;
 
     protected override byte[] ReadEntry(int index)
     {

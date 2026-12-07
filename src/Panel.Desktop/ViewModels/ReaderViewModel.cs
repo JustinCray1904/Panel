@@ -117,7 +117,7 @@ public sealed partial class ReaderViewModel : ObservableObject
         try
         {
             src = await Task.Run(() => PageSourceFactory.Open(comic.Path));
-            if (src.PageCount == 0) { src.Dispose(); throw new InvalidDataException("No pages were found in this file."); }
+            if (src.PageCount == 0) { var why = src.EmptyReason ?? "No pages were found in this file."; src.Dispose(); throw new InvalidDataException(why); }
         }
         catch (Exception ex)
         {

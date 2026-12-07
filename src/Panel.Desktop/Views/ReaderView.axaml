@@ -8,39 +8,47 @@
     <Border IsHitTestVisible="False" Background="#000000" Opacity="{Binding NightDim}"/>
 
     <!-- ============ top HUD ============ -->
-    <Border x:Name="TopHud" Classes="hud" Classes.hidden="{Binding !HudVisible}" VerticalAlignment="Top"
-            Background="#EB121417" Padding="10,8">
+    <Border x:Name="TopHud" Classes="hud" Classes.hidden="{Binding !HudVisible}" VerticalAlignment="Top" Padding="16,12,16,26">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#F5121417" Offset="0"/>
+          <GradientStop Color="#C0121417" Offset="0.6"/>
+          <GradientStop Color="#00121417" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.Background>
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <Button Classes="ghost" Command="{Binding BackCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <PathIcon Data="{DynamicResource IconBack}" Width="16" Height="16"/>
+        <Button Classes="pill" Command="{Binding BackCommand}" Padding="14,8" ToolTip.Tip="Back to library (Esc)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{DynamicResource IconBack}" Width="15" Height="15"/>
             <TextBlock Text="Library" FontWeight="SemiBold"/>
           </StackPanel>
         </Button>
         <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"
-                   VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#F3EFE6" Margin="12,0"/>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-          <Button Classes="ghost" Command="{Binding AddBookmarkCommand}" ToolTip.Tip="Add bookmark (B)">
-            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconBookmark}" Width="14" Height="14"/><TextBlock Text="Bookmark"/></StackPanel>
-          </Button>
-          <Button Classes="ghost" Classes.active="{Binding BookmarksOpen}" Command="{Binding ToggleBookmarksCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconBook}" Width="15" Height="15"/><TextBlock Text="Bookmarks"/></StackPanel>
-          </Button>
-          <Button Classes="ghost" Classes.active="{Binding DisplayOpen}" Command="{Binding ToggleDisplayCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconTune}" Width="15" Height="15"/><TextBlock Text="Display"/></StackPanel>
-          </Button>
-          <Button Classes="ghost" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="Full screen (F)">
-            <PathIcon Data="{DynamicResource IconFullscreen}" Width="16" Height="16"/>
-          </Button>
-          <Button Classes="ghost" Command="{Binding ShowHelpCommand}" ToolTip.Tip="Keyboard shortcuts (?)">
-            <PathIcon Data="{DynamicResource IconHelp}" Width="16" Height="16"/>
-          </Button>
-        </StackPanel>
+                   VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="#F3EFE6" Margin="16,0"/>
+        <Border Grid.Column="2" Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="13" Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="icon" Command="{Binding AddBookmarkCommand}" ToolTip.Tip="Add bookmark (B)">
+              <PathIcon Data="{DynamicResource IconBookmark}" Width="17" Height="17"/>
+            </Button>
+            <Button Classes="icon" Classes.active="{Binding BookmarksOpen}" Command="{Binding ToggleBookmarksCommand}" ToolTip.Tip="Your bookmarks">
+              <PathIcon Data="{DynamicResource IconBook}" Width="17" Height="17"/>
+            </Button>
+            <Button Classes="icon" Classes.active="{Binding DisplayOpen}" Command="{Binding ToggleDisplayCommand}" ToolTip.Tip="Display options">
+              <PathIcon Data="{DynamicResource IconTune}" Width="17" Height="17"/>
+            </Button>
+            <Button Classes="icon" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="Full screen (F)">
+              <PathIcon Data="{DynamicResource IconFullscreen}" Width="17" Height="17"/>
+            </Button>
+            <Button Classes="icon" Command="{Binding ShowHelpCommand}" ToolTip.Tip="Keyboard shortcuts (?)">
+              <PathIcon Data="{DynamicResource IconHelp}" Width="17" Height="17"/>
+            </Button>
+          </StackPanel>
+        </Border>
       </Grid>
     </Border>
 
     <!-- ============ display panel (single-click toggles) ============ -->
-    <Border IsVisible="{Binding DisplayOpen}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,58,14,0" Width="290"
+    <Border IsVisible="{Binding DisplayOpen}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,70,16,0" Width="290"
             Background="#F51B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="10" Padding="16,12" BoxShadow="0 10 30 0 #AA000000">
       <StackPanel Spacing="4">
         <TextBlock Text="DISPLAY" Classes="section" Margin="0,0,0,4"/>
@@ -60,7 +68,7 @@
     </Border>
 
     <!-- ============ bookmarks panel ============ -->
-    <Border IsVisible="{Binding BookmarksOpen}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,58,14,0" Width="290" MaxHeight="420"
+    <Border IsVisible="{Binding BookmarksOpen}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,70,16,0" Width="290" MaxHeight="420"
             Background="#F51B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="10" Padding="16,12" BoxShadow="0 10 30 0 #AA000000">
       <StackPanel Spacing="6">
         <TextBlock Text="BOOKMARKS" Classes="section"/>
@@ -83,7 +91,7 @@
     </Border>
 
     <!-- scrubber hover preview -->
-    <Border x:Name="Preview" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,118" IsHitTestVisible="False"
+    <Border x:Name="Preview" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,150" IsHitTestVisible="False"
             Background="#F51B1E24" BorderBrush="#000000" BorderThickness="2" CornerRadius="6" Padding="5">
       <StackPanel Spacing="4">
         <Image x:Name="PreviewImage" Width="130" Height="190" Stretch="Uniform"/>
@@ -92,35 +100,54 @@
     </Border>
 
     <!-- ============ bottom HUD ============ -->
-    <Border x:Name="BottomHud" Classes="hud" Classes.hidden="{Binding !HudVisible}" VerticalAlignment="Bottom"
-            Background="#EB121417" Padding="16,10,16,12">
-      <StackPanel Spacing="8">
+    <Border x:Name="BottomHud" Classes="hud" Classes.hidden="{Binding !HudVisible}" VerticalAlignment="Bottom" Padding="24,34,24,16">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#00121417" Offset="0"/>
+          <GradientStop Color="#C0121417" Offset="0.4"/>
+          <GradientStop Color="#F5121417" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.Background>
+      <StackPanel Spacing="12">
         <Grid ColumnDefinitions="*,Auto">
-          <Grid x:Name="ScrubHost" Height="24" Background="Transparent" Cursor="Hand">
-            <Border Height="6" CornerRadius="3" Background="#3A3F49" VerticalAlignment="Center"/>
-            <Border x:Name="ScrubFill" Height="6" CornerRadius="3" Background="#F1B93A" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
-            <Border x:Name="ScrubThumb" Width="14" Height="14" CornerRadius="7" Background="#F3EFE6" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+          <Grid x:Name="ScrubHost" Height="26" Background="Transparent" Cursor="Hand" Margin="0,0,16,0">
+            <Border Height="5" CornerRadius="3" Background="#3A3F49" VerticalAlignment="Center"/>
+            <Border x:Name="ScrubFill" Height="5" CornerRadius="3" Background="#F1B93A" HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
+            <Border x:Name="ScrubThumb" Width="15" Height="15" CornerRadius="8" Background="#F3EFE6" BorderBrush="#121417" BorderThickness="2"
+                    HorizontalAlignment="Left" VerticalAlignment="Center"/>
           </Grid>
-          <TextBlock Grid.Column="1" Text="{Binding PageLabel}" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="#F3EFE6" MinWidth="120" TextAlignment="Right"/>
+          <Border Grid.Column="1" Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="12" Padding="14,6" MinWidth="120">
+            <TextBlock Text="{Binding PageLabel}" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#F3EFE6"/>
+          </Border>
         </Grid>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="22">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Layout" Classes="muted" VerticalAlignment="Center" Margin="0,0,4,0"/>
-            <Button Classes="seg" Classes.active="{Binding IsSingle}" Content="Single" Command="{Binding SetLayoutCommand}" CommandParameter="Single"/>
-            <Button Classes="seg" Classes.active="{Binding IsDual}" Content="Dual" Command="{Binding SetLayoutCommand}" CommandParameter="Dual"/>
-            <Button Classes="seg" Classes.active="{Binding IsScroll}" Content="Scroll" Command="{Binding SetLayoutCommand}" CommandParameter="Scroll"/>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Direction" Classes="muted" VerticalAlignment="Center" Margin="0,0,4,0"/>
-            <Button Classes="seg" Classes.active="{Binding IsLtr}" Content="LTR" Command="{Binding SetDirectionModeCommand}" CommandParameter="Ltr"/>
-            <Button Classes="seg" Classes.active="{Binding IsRtlActive}" Content="RTL" Command="{Binding SetDirectionModeCommand}" CommandParameter="Rtl"/>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Fit" Classes="muted" VerticalAlignment="Center" Margin="0,0,4,0"/>
-            <Button Classes="seg" Classes.active="{Binding IsFitPage}" Content="Page" Command="{Binding SetFitCommand}" CommandParameter="Page"/>
-            <Button Classes="seg" Classes.active="{Binding IsFitWidth}" Content="Width" Command="{Binding SetFitCommand}" CommandParameter="Width"/>
-            <Button Classes="seg" Classes.active="{Binding IsFitHeight}" Content="Height" Command="{Binding SetFitCommand}" CommandParameter="Height"/>
-          </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+          <Border Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="tab" Classes.active="{Binding IsSingle}" Command="{Binding SetLayoutCommand}" CommandParameter="Single" ToolTip.Tip="One page at a time (1)">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconPageSingle}" Width="14" Height="14"/><TextBlock Text="Single"/></StackPanel>
+              </Button>
+              <Button Classes="tab" Classes.active="{Binding IsDual}" Command="{Binding SetLayoutCommand}" CommandParameter="Dual" ToolTip.Tip="Two-page spread (2)">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconPageDual}" Width="16" Height="14"/><TextBlock Text="Dual"/></StackPanel>
+              </Button>
+              <Button Classes="tab" Classes.active="{Binding IsScroll}" Command="{Binding SetLayoutCommand}" CommandParameter="Scroll" ToolTip.Tip="Continuous vertical scroll (3)">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconPageScroll}" Width="14" Height="14"/><TextBlock Text="Scroll"/></StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+          <Border Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="tab" Classes.active="{Binding IsLtr}" Content="LTR" Command="{Binding SetDirectionModeCommand}" CommandParameter="Ltr" ToolTip.Tip="Western comics: left to right"/>
+              <Button Classes="tab" Classes.active="{Binding IsRtlActive}" Content="RTL" Command="{Binding SetDirectionModeCommand}" CommandParameter="Rtl" ToolTip.Tip="Manga: right to left (M)"/>
+            </StackPanel>
+          </Border>
+          <Border Background="#D9171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="3">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="tab" Classes.active="{Binding IsFitPage}" Content="Fit page" Command="{Binding SetFitCommand}" CommandParameter="Page"/>
+              <Button Classes="tab" Classes.active="{Binding IsFitWidth}" Content="Fit width" Command="{Binding SetFitCommand}" CommandParameter="Width"/>
+              <Button Classes="tab" Classes.active="{Binding IsFitHeight}" Content="Fit height" Command="{Binding SetFitCommand}" CommandParameter="Height"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </StackPanel>
     </Border>

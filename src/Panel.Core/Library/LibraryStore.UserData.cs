@@ -1,4 +1,5 @@
 using PanelApp.Core.Models;
+using PanelApp.Core.Pages;
 
 namespace PanelApp.Core.Library;
 
@@ -128,6 +129,14 @@ public sealed partial class LibraryStore
 
     void RaiseChanged() => Changed?.Invoke();
 
+    /// <summary>Un-hides everything that "Remove from library" excluded.</summary>
+    public int ClearExcluded()
+    {
+        int n = (int)(_db.ScalarLong("SELECT COUNT(*) FROM excluded") ?? 0);
+        _db.Exec("DELETE FROM excluded");
+        return n;
+    }
+
     // ------------------------------------------------------------------ bookmarks
     public List<BookmarkRecord> GetBookmarks(string hash) =>
         _db.Query("SELECT id, page, label, created_utc FROM bookmarks WHERE file_hash=$h ORDER BY page",
@@ -179,7 +188,7 @@ public sealed partial class LibraryStore
 
     public ComicRecord CreateTemporary(string path)
     {
-        var fmt = Formats.FormatOf(path) ?? ComicFormat.Image;
+        var fmt = ContainerSniffer.FormatFor(path) ?? ComicFormat.Image;
         var c = new ComicRecord
         {
             Id = 0, Path = path, Format = fmt, IsTemporary = true, AddedUtc = DateTime.UtcNow,

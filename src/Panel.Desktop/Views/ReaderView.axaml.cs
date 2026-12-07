@@ -101,7 +101,7 @@ public partial class ReaderView : UserControl
     void OnRootPointerMoved(object? sender, PointerEventArgs e)
     {
         var p = e.GetPosition(Root);
-        if (p.Y < 70 || p.Y > Root.Bounds.Height - 140) ShowHud();
+        if (p.Y < 90 || p.Y > Root.Bounds.Height - 190) ShowHud();
     }
 
     void OnZoneClicked(SurfaceZone zone)
@@ -180,7 +180,7 @@ public partial class ReaderView : UserControl
         int page = PageAt(x);
         PreviewText.Text = $"Page {page + 1}";
         var pt = ScrubHost.TranslatePoint(new Point(x, 0), Root) ?? new Point(x, 0);
-        Preview.Margin = new Thickness(Math.Clamp(pt.X - 75, 8, Math.Max(8, Root.Bounds.Width - 160)), 0, 0, 118);
+        Preview.Margin = new Thickness(Math.Clamp(pt.X - 75, 8, Math.Max(8, Root.Bounds.Width - 160)), 0, 0, 150);
         Preview.IsVisible = true;
         int token = ++_previewToken;
         try

@@ -9,9 +9,13 @@
           <Border IsVisible="{Binding IsStack}" Margin="16,0,16,0" Height="30" VerticalAlignment="Top" Background="#232830" CornerRadius="10"/>
           <Border IsVisible="{Binding IsStack}" Margin="8,5,8,0" Height="30" VerticalAlignment="Top" Background="#2B313B" CornerRadius="10"/>
           <Border Margin="{Binding CoverMargin}" CornerRadius="10" ClipToBounds="True" BorderBrush="#2B2F37" BorderThickness="1"
-                  Background="#1B1E24" BoxShadow="0 6 16 0 #70000000">
+                  Background="#1B1E24" BoxShadow="0 6 16 0 #70000000" ToolTip.Tip="{Binding ErrorText}">
             <Grid>
-              <Image Source="{Binding Cover}" Stretch="UniformToFill" VerticalAlignment="Top"/>
+              <Border>
+                <Border.Background>
+                  <ImageBrush Source="{Binding Cover}" Stretch="UniformToFill" AlignmentY="Top"/>
+                </Border.Background>
+              </Border>
               <TextBlock Text="{Binding Title}" IsVisible="{Binding NoCover}" TextWrapping="Wrap" TextAlignment="Center"
                          VerticalAlignment="Center" Margin="12" Foreground="#6F747D" FontSize="12"/>
               <ProgressBar Classes="cover" VerticalAlignment="Bottom" Minimum="0" Maximum="1" Value="{Binding Progress}" IsVisible="{Binding ShowProgress}"/>
@@ -58,13 +62,17 @@
 
   <Grid>
     <!-- Selected comic's cover, blurred, as the backdrop (two layers so it can crossfade) -->
+    <!-- no cover to show (empty library): the Panel logo, greyed out and blurred -->
+    <Image x:Name="BackLogo" Source="avares://Panel/Assets/icon-grey.png" Stretch="Uniform" Opacity="0.55" Margin="140,60,60,60" IsHitTestVisible="False">
+      <Image.Effect><BlurEffect Radius="14"/></Image.Effect>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.4"/></Transitions></Image.Transitions>
+    </Image>
     <Image x:Name="BackA" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
       <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
-      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions></Image.Transitions>
     </Image>
     <Image x:Name="BackB" Stretch="UniformToFill" Opacity="0" Margin="-60" IsHitTestVisible="False">
       <Image.Effect><BlurEffect Radius="30"/></Image.Effect>
-      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions></Image.Transitions>
+      <Image.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.4"/></Transitions></Image.Transitions>
     </Image>
     <Rectangle IsHitTestVisible="False">
       <Rectangle.Fill>
@@ -172,10 +180,14 @@
               <ComboBoxItem>Sort: Date added</ComboBoxItem>
               <ComboBoxItem>Sort: Progress</ComboBoxItem>
             </ComboBox>
-            <Slider Width="90" Minimum="120" Maximum="280" Value="{Binding ThumbSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Cover size"/>
-            <ToggleButton Classes="chip" IsChecked="{Binding SelectMode, Mode=TwoWay}" ToolTip.Tip="Click covers to select several">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" ToolTip.Tip="Cover size">
+              <PathIcon Data="{DynamicResource IconGrid}" Width="12" Height="12" Foreground="#8A8F98"/>
+              <Slider Width="84" Minimum="120" Maximum="280" Value="{Binding ThumbSize, Mode=TwoWay}" VerticalAlignment="Center"/>
+              <PathIcon Data="{DynamicResource IconGrid}" Width="19" Height="19" Foreground="#8A8F98"/>
+            </StackPanel>
+            <ToggleButton Classes="chip" IsChecked="{Binding SelectMode, Mode=TwoWay}" ToolTip.Tip="Turn on to click several comics at once (or hold Ctrl / Shift)">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <PathIcon Data="{DynamicResource IconSelect}" Width="15" Height="15"/>
+                <PathIcon Data="{DynamicResource IconSelectOff}" Width="15" Height="15"/>
                 <TextBlock Text="Select" FontWeight="SemiBold"/>
               </StackPanel>
             </ToggleButton>
@@ -207,8 +219,8 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="Single">
                   <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
                 </ListBox>
-                <TextBlock Text="BROWSE" Classes="section" Margin="4,10,0,0"/>
               </StackPanel>
+              <TextBlock Text="LIBRARY" Classes="section" Margin="4,10,0,0" IsVisible="{Binding ShowBrowseLabel}"/>
 
               <ListBox x:Name="CardList" Classes="cards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}"
                        SelectionMode="{Binding ListSelectionMode}"
@@ -218,7 +230,7 @@
               <Button Classes="pill" IsVisible="{Binding HasMore}" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" HorizontalAlignment="Center"/>
 
               <StackPanel IsVisible="{Binding ShowOnboarding}" HorizontalAlignment="Center" Margin="0,70,0,0" Spacing="12">
-                <Image Source="avares://Panel/Assets/icon-256.png" Width="110" Height="110"/>
+                <Image Source="avares://Panel/Assets/icon-grey.png" Width="120" Height="120" Opacity="0.8"/>
                 <TextBlock Text="Your shelf is empty" Classes="h1" HorizontalAlignment="Center"/>
                 <TextBlock Text="Add a folder of comics and Panel organises it into shelves for you." Classes="muted" HorizontalAlignment="Center"/>
                 <Button Classes="primary" Command="{Binding AddFolderCommand}" HorizontalAlignment="Center">
@@ -235,33 +247,26 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- batch action bar -->
-          <Border IsVisible="{Binding HasSelection}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,20"
-                  Background="#F5171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="14" Padding="14,10" BoxShadow="0 10 30 0 #AA000000">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#F1B93A"/>
-              <WrapPanel MaxWidth="780" Orientation="Horizontal">
-                <Button Classes="ghost" Command="{Binding MarkReadCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconCheck}" Width="13" Height="13"/><TextBlock Text="Mark read"/></StackPanel>
-                </Button>
-                <Button Classes="ghost" Content="Mark unread" Command="{Binding MarkUnreadCommand}"/>
-                <Button Classes="ghost" Content="Reset progress" Command="{Binding ResetProgressCommand}"/>
-                <Button Classes="ghost" Command="{Binding FavoriteCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconStar}" Width="13" Height="13"/><TextBlock Text="Favorite"/></StackPanel>
-                </Button>
-                <Button Classes="ghost" Content="Unfavorite" Command="{Binding UnfavoriteCommand}"/>
-                <Button Classes="ghost" Content="Manga (RTL)" Command="{Binding SetRtlCommand}"/>
-                <Button Classes="ghost" Content="Comic (LTR)" Command="{Binding SetLtrCommand}"/>
-                <Button Classes="ghost" Content="Auto direction" Command="{Binding SetAutoDirectionCommand}"/>
-                <Button Classes="ghost" Content="Fetch titles online" Command="{Binding FetchOnlineSelectedCommand}"/>
-                <Button Classes="ghost" Command="{Binding RegenerateThumbnailsCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconRefresh}" Width="13" Height="13"/><TextBlock Text="Refresh covers"/></StackPanel>
-                </Button>
-                <Button Classes="ghost" Content="Remove from library" Command="{Binding RemoveFromLibraryCommand}"/>
-                <Button Classes="danger" Command="{Binding DeleteFromDiskCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{DynamicResource IconTrash}" Width="13" Height="13"/><TextBlock Text="Delete from disk"/></StackPanel>
-                </Button>
-              </WrapPanel>
+          <!-- selection bar: the common actions up front, everything else under "More" -->
+          <Border IsVisible="{Binding HasSelection}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,22"
+                  Background="#F5171A1F" BorderBrush="#2B2F37" BorderThickness="1" CornerRadius="16" Padding="8" BoxShadow="0 10 30 0 #AA000000">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Border Background="#2EF1B93A" CornerRadius="11" Padding="13,7" Margin="0,0,6,0">
+                <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#F1B93A"/>
+              </Border>
+              <Button Classes="ghost" Command="{Binding MarkReadCommand}" Padding="12,8">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconCheck}" Width="14" Height="14"/><TextBlock Text="Mark read"/></StackPanel>
+              </Button>
+              <Button Classes="ghost" Command="{Binding FavoriteCommand}" Padding="12,8">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconStar}" Width="14" Height="14"/><TextBlock Text="Favorite"/></StackPanel>
+              </Button>
+              <Button x:Name="MoreButton" Classes="ghost" Padding="12,8">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconMore}" Width="14" Height="14"/><TextBlock Text="More"/></StackPanel>
+              </Button>
+              <Rectangle Width="1" Height="22" Fill="#2B2F37" Margin="6,0"/>
+              <Button Classes="icon" Command="{Binding DeselectAllCommand}" ToolTip.Tip="Clear selection (Esc)">
+                <PathIcon Data="{DynamicResource IconClose}" Width="13" Height="13"/>
+              </Button>
             </StackPanel>
           </Border>
         </Grid>

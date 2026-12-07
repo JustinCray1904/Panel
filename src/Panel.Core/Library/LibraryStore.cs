@@ -190,7 +190,12 @@ public sealed partial class LibraryStore : IDisposable
                 foreach (var f in Directory.EnumerateFiles(dir, "*", opt))
                 {
                     if (Formats.IsLibraryFile(f)) { if (!excluded.Contains(f)) files.Add((dir, f)); }
-                    else if (Formats.IsKnownUnsupported(f)) result.Unsupported++;
+                    else if (Formats.IsKnownUnsupported(f))
+                    {
+                        // Many ".cbr" files are really ZIPs in disguise: read what we can, skip real RAR/7z.
+                        if (ContainerSniffer.IsReadableDespiteExtension(f)) { if (!excluded.Contains(f)) files.Add((dir, f)); }
+                        else result.Unsupported++;
+                    }
                 }
             }
             catch (Exception) { /* unreadable folder: skip */ }
@@ -212,8 +217,8 @@ public sealed partial class LibraryStore : IDisposable
             }
         });
 
-        var known = _db.Query("SELECT path, file_size, modified_ticks FROM comics WHERE shelf_id IN (SELECT id FROM shelves WHERE source_id=$s)",
-            r => (Path: r.GetString(0), Size: r.GetInt64(1), Mod: r.GetInt64(2)), ("$s", sourceId))
+        var known = _db.Query("SELECT path, file_size, modified_ticks, is_corrupt FROM comics WHERE shelf_id IN (SELECT id FROM shelves WHERE source_id=$s)",
+            r => (Path: r.GetString(0), Size: r.GetInt64(1), Mod: r.GetInt64(2), Corrupt: r.GetInt32(3) == 1), ("$s", sourceId))
             .ToDictionary(x => x.Path, x => x, PathComparer);
 
         var toAnalyze = new List<(string Dir, string File, long Size, long Mod)>();
@@ -222,7 +227,7 @@ public sealed partial class LibraryStore : IDisposable
             try
             {
                 var fi = new FileInfo(file);
-                if (known.TryGetValue(file, out var k) && k.Size == fi.Length && k.Mod == fi.LastWriteTimeUtc.Ticks) continue;
+                if (known.TryGetValue(file, out var k) && !k.Corrupt && k.Size == fi.Length && k.Mod == fi.LastWriteTimeUtc.Ticks) continue;
                 toAnalyze.Add((dir, file, fi.Length, fi.LastWriteTimeUtc.Ticks));
             }
             catch { }
@@ -272,7 +277,7 @@ public sealed partial class LibraryStore : IDisposable
 
     static Analysis? Analyze(string dir, string file, long size, long mod)
     {
-        var fmt = Formats.FormatOf(file) ?? ComicFormat.Cbz;
+        var fmt = ContainerSniffer.FormatFor(file) ?? ComicFormat.Cbz;
         string hash;
         try { hash = FileHasher.Hash(file); }
         catch (IOException) { return null; }                    // still being copied / locked: pick it up next scan
@@ -284,7 +289,7 @@ public sealed partial class LibraryStore : IDisposable
             using var src = PageSourceFactory.Open(file);
             int pages = src.PageCount;
             if (pages == 0)
-                return new Analysis(file, dir, fmt, size, mod, hash, 0, fileTitle, null, null, null, false, true, "No readable pages were found in this file.");
+                return new Analysis(file, dir, fmt, size, mod, hash, 0, fileTitle, null, null, null, false, true, src.EmptyReason ?? "No readable pages were found in this file.");
             var info = ComicInfoParser.Parse(src.ReadComicInfoXml());
             return new Analysis(file, dir, fmt, size, mod, hash, pages, fileTitle, ComicInfoParser.Compose(info),
                 info?.Series, info?.Number, info?.IsMangaRtl ?? false, false, null);

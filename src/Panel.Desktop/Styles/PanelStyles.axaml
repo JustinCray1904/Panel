@@ -29,6 +29,13 @@
     <StreamGeometry x:Key="IconRefresh">M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z</StreamGeometry>
     <StreamGeometry x:Key="IconFullscreen">M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z</StreamGeometry>
     <StreamGeometry x:Key="IconWarning">M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z</StreamGeometry>
+    <StreamGeometry x:Key="IconMore">M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z</StreamGeometry>
+    <StreamGeometry x:Key="IconSelectOff">M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z</StreamGeometry>
+    <StreamGeometry x:Key="IconPageSingle">F0 M6 3h12v18H6V3zm2 2v14h8V5H8z</StreamGeometry>
+    <StreamGeometry x:Key="IconPageDual">F0 M2 5h9v14H2V5zm2 2v10h5V7H4zm9-2h9v14h-9V5zm2 2v10h5V7h-5z</StreamGeometry>
+    <StreamGeometry x:Key="IconPageScroll">F0 M7 2h10v20H7V2zm2 2v7h6V4H9zm0 9v7h6v-7H9z</StreamGeometry>
+    <StreamGeometry x:Key="IconBackspace">M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z</StreamGeometry>
+    <StreamGeometry x:Key="IconUndo">M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z</StreamGeometry>
     <StreamGeometry x:Key="IconSelect">M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z</StreamGeometry>
   </Styles.Resources>
 
@@ -133,6 +140,15 @@
   <Style Selector="Button.tab.active:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F5C75C"/><Setter Property="Foreground" Value="#121417"/></Style>
 
   <Style Selector="Button.nav"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+
+  <Style Selector="Button.icon">
+    <Setter Property="Padding" Value="9"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3EFE6"/>
+  </Style>
+  <Style Selector="Button.icon /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#00000000"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Foreground" Value="#F3EFE6"/></Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#33FFFFFF"/></Style>
+  <Style Selector="Button.icon:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#44FFFFFF"/></Style>
+  <Style Selector="Button.icon.active /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F1B93A"/><Setter Property="Foreground" Value="#121417"/></Style>
+  <Style Selector="Button.icon.active:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F5C75C"/><Setter Property="Foreground" Value="#121417"/></Style>
 
   <!-- Select toggle -->
   <Style Selector="ToggleButton.chip"><Setter Property="Padding" Value="14,7"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3EFE6"/></Style>

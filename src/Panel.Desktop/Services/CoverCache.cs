@@ -69,6 +69,11 @@ public sealed class CoverCache
         catch { return null; }
     }
 
+    public void ClearAll()
+    {
+        lock (_l) { _map.Clear(); _lru.Clear(); }
+    }
+
     public void Invalidate(string hash)
     {
         lock (_l) { _map.Remove(hash); _lru.Remove(hash); }

@@ -70,20 +70,3 @@ public sealed class PdfPageSource : PageSource
 
     public override void Dispose() { }
 }
-
-public static class PageSourceFactory
-{
-    public static PageSource Open(string path)
-    {
-        var fmt = Formats.FormatOf(path) ?? throw new NotSupportedException("This file type isn't supported yet.");
-        return fmt switch
-        {
-            Models.ComicFormat.Cbz => new ZipPageSource(path),
-            Models.ComicFormat.Epub => new ZipPageSource(path, epub: true),
-            Models.ComicFormat.Cbt => new TarPageSource(path),
-            Models.ComicFormat.Pdf => new PdfPageSource(path),
-            Models.ComicFormat.Image => new ImageFileSource(path),
-            _ => throw new NotSupportedException()
-        };
-    }
-}

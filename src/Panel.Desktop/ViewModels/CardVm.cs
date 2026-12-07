@@ -67,6 +67,7 @@ public sealed partial class CardVm : ObservableObject
     public bool IsFavorite => Comic?.IsFavorite ?? false;
     public bool IsCorrupt => Comic?.IsCorrupt ?? false;
     public string BadgeText => _total.ToString();
+    public string? ErrorText => Comic?.Error;
 
     void Compute()
     {

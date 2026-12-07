@@ -5,18 +5,18 @@ A fast, offline-first comic and manga reader. One window, built with C# / .NET 8
 ## Get a Windows installer from GitHub
 
 1. Upload everything in this folder to a GitHub repository (including the `.github` folder).
-2. Open **Actions → Build Windows installer**. It runs on every push to `main`, or press **Run workflow**.
+2. Open **Actions → Build Windows installer**. It only runs when you press **Run workflow**.
 3. When it finishes (about 5 minutes), download the **Panel-Setup** artifact and unzip it.
 4. Run **`Panel-Setup-x.y.z.exe`**: a normal installer wizard with install folder, Start Menu and desktop
    shortcuts, optional `.cbz`/`.cbt` file association, and a proper uninstaller in *Settings → Apps*.
    On uninstall it asks whether to also delete your library data.
 
-Push a tag such as `v1.0.0` to also attach the installer to a GitHub Release.
 Windows may show a SmartScreen warning because the installer isn't code-signed: **More info → Run anyway**.
 
 ## Supported formats
 
 CBZ/ZIP, CBT/TAR, PDF, EPUB (image-based), and single JPEG/PNG/GIF/BMP/WEBP files.
+Panel looks at what a file really is, not just its extension, so a ZIP named `.cbr` opens fine, and a RAR named `.zip` gets a clear explanation.
 RAR/7z (CBR/CB7) are intentionally not supported yet. Panel recognises them and tells you, instead of failing silently.
 To add them later, move the extensions in `Formats.cs` and add a `PageSource`.
 

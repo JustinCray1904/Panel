@@ -22,9 +22,10 @@ public sealed class SeriesSettings
 
 public sealed class SourceInfo
 {
-    public long Id;
-    public string Path = "";
+    public long Id { get; set; }
+    public string Path { get; set; } = "";
     public bool Exists => Directory.Exists(Path);
+    public string StatusText => Exists ? "" : "Not found (is the drive connected?)";
 }
 
 public sealed class ScanResult

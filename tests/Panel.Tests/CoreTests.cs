@@ -105,4 +105,76 @@ public class CoreTests
         Assert.False(Formats.IsLibraryFile("a.cbr"));
         Assert.True(Formats.IsLibraryFile("a.CBZ"));
     }
+
+    static string MakeZip(string path, params string[] names)
+    {
+        using var fs = File.Create(path);
+        using var zip = new ZipArchive(fs, ZipArchiveMode.Create);
+        foreach (var n in names)
+        {
+            using var bmp = new SKBitmap(20, 30);
+            bmp.Erase(SKColors.Blue);
+            using var data = SKImage.FromBitmap(bmp).Encode(SKEncodedImageFormat.Png, 100);
+            using var es = zip.CreateEntry(n).Open();
+            data.SaveTo(es);
+        }
+        return path;
+    }
+
+    [Fact]
+    public void ZipNamedCbr_IsRecognisedByContentNotExtension()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid() + ".cbr");
+        try
+        {
+            MakeZip(path, "1.png", "2.png");
+            Assert.Equal(Container.Zip, ContainerSniffer.Sniff(path));
+            Assert.True(ContainerSniffer.IsReadableDespiteExtension(path));
+            using var src = PageSourceFactory.Open(path);
+            Assert.Equal(2, src.PageCount);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void ZipPagesWithoutExtensions_AreFoundBySignature()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid() + ".zip");
+        try
+        {
+            MakeZip(path, "page01", "page02", "page10");
+            using var src = PageSourceFactory.Open(path);
+            Assert.Equal(3, src.PageCount);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void ZipWithNoImages_ExplainsWhy()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid() + ".zip");
+        try
+        {
+            using (var fs = File.Create(path))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
+                using (var w = new StreamWriter(zip.CreateEntry("notes.txt").Open())) w.Write("hello");
+            using var src = PageSourceFactory.Open(path);
+            Assert.Equal(0, src.PageCount);
+            Assert.Contains(".txt", src.EmptyReason);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void RarMasqueradingAsZip_IsReportedClearly()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid() + ".zip");
+        try
+        {
+            File.WriteAllBytes(path, new byte[] { (byte)'R', (byte)'a', (byte)'r', (byte)'!', 0x1A, 0x07, 0x00, 0, 0, 0 });
+            var ex = Assert.Throws<NotSupportedException>(() => PageSourceFactory.Open(path));
+            Assert.Contains("RAR", ex.Message);
+        }
+        finally { File.Delete(path); }
+    }
 }

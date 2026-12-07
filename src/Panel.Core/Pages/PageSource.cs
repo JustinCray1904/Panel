@@ -24,6 +24,9 @@ public abstract class PageSource : IDisposable
 
     public virtual string? ReadComicInfoXml() => null;
 
+    /// <summary>When PageCount is 0, a human-readable reason (e.g. which file types the archive held instead).</summary>
+    public virtual string? EmptyReason => null;
+
     public DecodedPage Decode(int index, int targetWidth, bool detectCrop)
     {
         using var bmp = DecodeBitmap(index, targetWidth, out var ow, out var oh);

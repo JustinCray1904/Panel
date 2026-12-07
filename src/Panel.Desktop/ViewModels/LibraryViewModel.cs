@@ -34,6 +34,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public event Action<ComicRecord?>? BackdropRequested;
     public event Action? FocusSearchRequested;
+    public event Action? ClearSelectionRequested;
 
     [ObservableProperty] private LibraryScope _scope = LibraryScope.Home;
     [ObservableProperty] private ShelfNodeVm? _selectedShelfNode;
@@ -52,6 +53,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private string _moreText = "";
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _hasSources;
+    [ObservableProperty] private bool _hasCards;
+    [ObservableProperty] private bool _showBrowseLabel;
 
     // details drawer
     [ObservableProperty] private bool _drawerOpen;
@@ -289,10 +292,12 @@ public sealed partial class LibraryViewModel : ObservableObject
         MoreText = $"Show more ({total - Cards.Count} remaining)";
 
         ContinueCards.Clear();
-        if (Scope == LibraryScope.Home && !searching)
+        if (ContinueAllowed(searching))
             foreach (var c in Store.ContinueReading()) ContinueCards.Add(new CardVm(c, _main.Covers, ThumbSize));
         ShowContinue = ContinueCards.Count > 0;
-        IsEmpty = total == 0 && ContinueCards.Count == 0;
+        HasCards = Cards.Count > 0;
+        ShowBrowseLabel = ShowContinue && HasCards;
+        IsEmpty = total == 0 && !ShowContinue;
 
         BuildBreadcrumbs();
         foreach (var c in Cards) c.StartLoad(ct);
@@ -309,12 +314,16 @@ public sealed partial class LibraryViewModel : ObservableObject
             foreach (var s in _currentShelf.AncestorsAndSelf()) Breadcrumbs.Add(new BreadcrumbItem(s.Name, s, true));
     }
 
+    /// <summary>The Continue Reading row belongs to the plain Home view only: not under a filter, a search, or inside a folder.</summary>
+    bool ContinueAllowed(bool searching) => Scope == LibraryScope.Home && !searching && Filter == StatusFilter.All;
+
     void RebuildContinue()
     {
         ContinueCards.Clear();
-        if (Scope == LibraryScope.Home && string.IsNullOrWhiteSpace(Search))
+        if (ContinueAllowed(!string.IsNullOrWhiteSpace(Search)))
             foreach (var c in Store.ContinueReading()) { var card = new CardVm(c, _main.Covers, ThumbSize); ContinueCards.Add(card); card.StartLoad(_loadCts?.Token ?? CancellationToken.None); }
         ShowContinue = ContinueCards.Count > 0;
+        ShowBrowseLabel = ShowContinue && HasCards;
     }
 
     public void OnReaderClosed()
@@ -342,9 +351,13 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public void ClearSelection() { _selected = new List<CardVm>(); SelectedCount = 0; }
 
+    [RelayCommand] private void DeselectAll() => ClearSelectionRequested?.Invoke();
+
     void RaiseBackdrop()
     {
-        var c = _selected.LastOrDefault()?.CoverComic ?? ContinueCards.FirstOrDefault()?.CoverComic;
+        var c = _selected.LastOrDefault()?.CoverComic
+                ?? ContinueCards.FirstOrDefault()?.CoverComic
+                ?? Cards.FirstOrDefault()?.CoverComic;
         BackdropRequested?.Invoke(c);
     }
 

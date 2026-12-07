@@ -8,6 +8,27 @@ public static class ImageDecoder
     /// so a 6000 px scan never costs 100 MB of RAM when shown on a 1080p screen.</summary>
     public static SKBitmap Decode(byte[] data, int targetWidth, out int origW, out int origH)
     {
+        try { return DecodeWithCodec(data, targetWidth, out origW, out origH); }
+        catch (Exception first)
+        {
+            // Last resort: Skia's general decoder copes with some odd JPEG/PNG variants the codec path rejects.
+            using var full = SKBitmap.Decode(data);
+            if (full == null || full.Width <= 0 || full.Height <= 0)
+                throw new InvalidDataException("Unsupported or corrupt image (" + first.Message + ")");
+            origW = full.Width; origH = full.Height;
+            int tw = Math.Max(16, targetWidth);
+            if (full.Width > tw)
+            {
+                int th = Math.Max(1, (int)Math.Round(full.Height * (double)tw / full.Width));
+                var r = full.Resize(new SKImageInfo(tw, th, SKColorType.Bgra8888, SKAlphaType.Premul), SKFilterQuality.Medium);
+                if (r != null) return r;
+            }
+            return full.Copy(SKColorType.Bgra8888) ?? throw new InvalidDataException("Could not convert image.");
+        }
+    }
+
+    static SKBitmap DecodeWithCodec(byte[] data, int targetWidth, out int origW, out int origH)
+    {
         using var skData = SKData.CreateCopy(data);
         using var codec = SKCodec.Create(skData) ?? throw new InvalidDataException("Unsupported or corrupt image.");
         var info = codec.Info;

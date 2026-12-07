@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using PanelApp.Core;
 using PanelApp.Core.Library;
 using PanelApp.Core.Models;
+using PanelApp.Core.Pages;
 using PanelApp.Desktop.Services;
 
 namespace PanelApp.Desktop.ViewModels;
@@ -89,8 +90,9 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task OpenPathAsync(string path)
     {
         if (Directory.Exists(path)) { await Library.AddFolderAsync(path); return; }
-        if (Formats.IsKnownUnsupported(path)) { _ = ShowPromptAsync(Prompts.Unsupported(Path.GetFileName(path))); return; }
-        if (!Formats.IsOpenable(path))
+        if (Formats.IsKnownUnsupported(path) && !ContainerSniffer.IsReadableDespiteExtension(path))
+        { _ = ShowPromptAsync(Prompts.Unsupported(Path.GetFileName(path))); return; }
+        if (!Formats.IsOpenable(path) && !ContainerSniffer.IsReadableDespiteExtension(path))
         {
             _ = ShowPromptAsync(Prompts.Info("Can't open that file", $"\"{Path.GetFileName(path)}\" isn't a comic format Panel knows.", "OK", false, 8));
             return;
