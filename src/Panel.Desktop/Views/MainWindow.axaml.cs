@@ -111,6 +111,11 @@ public partial class MainWindow : Window
             if (!vm.Library.HandleEscape()) LibraryHost.ClearSelection();
             e.Handled = true;
         }
+        else if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            vm.Library.CheckEverything();
+            e.Handled = true;
+        }
         else if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             vm.Library.FocusSearch();

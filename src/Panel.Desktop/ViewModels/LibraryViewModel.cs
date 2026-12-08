@@ -21,7 +21,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     readonly DispatcherTimer _searchTimer;
     LibraryStore Store => _main.Store;
     CancellationTokenSource? _loadCts;
-    List<CardVm> _selected = new();
+    readonly List<CardVm> _checked = new();     // ticked cards: the only way to select several
+    CardVm? _active;                            // the one clicked card: drives the backdrop, never selects
+    List<CardVm>? _overrideTargets;             // right-click on a card acts on that card alone
+    bool _bulkChecking;
     ShelfNode? _currentShelf;
     bool _navigating;
     int _limit = PageSize;
@@ -35,8 +38,6 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public event Action<ComicRecord?>? BackdropRequested;
     public event Action? FocusSearchRequested;
-    public event Action? ClearSelectionRequested;
-    public event Action? SelectAllRequested;
 
     [ObservableProperty] private LibraryScope _scope = LibraryScope.Home;
     [ObservableProperty] private ShelfNodeVm? _selectedShelfNode;
@@ -82,8 +83,6 @@ public sealed partial class LibraryViewModel : ObservableObject
     public bool IsFilterInProgress => Filter == StatusFilter.InProgress;
     public bool IsFilterRead => Filter == StatusFilter.Read;
     public bool IsFilterFavorites => Filter == StatusFilter.Favorites;
-    /// <summary>Once something is selected, plain clicks add/remove cards; before that a click selects just that one.</summary>
-    public SelectionMode ListSelectionMode => HasSelection ? (SelectionMode.Multiple | SelectionMode.Toggle) : SelectionMode.Multiple;
     public bool SidebarExpanded => !SidebarCollapsed;
     public HorizontalAlignment NavAlignment => SidebarCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     public SettingsViewModel SettingsVm => _main.SettingsVm;
@@ -127,7 +126,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     partial void OnIsEmptyChanged(bool value) { OnPropertyChanged(nameof(ShowOnboarding)); OnPropertyChanged(nameof(ShowNoMatches)); }
     partial void OnHasSourcesChanged(bool value) { OnPropertyChanged(nameof(ShowOnboarding)); OnPropertyChanged(nameof(ShowNoMatches)); }
     partial void OnScopeChanged(LibraryScope value) { OnPropertyChanged(nameof(IsHome)); OnPropertyChanged(nameof(IsAll)); }
-    partial void OnSelectedCountChanged(int value) { OnPropertyChanged(nameof(HasSelection)); OnPropertyChanged(nameof(ListSelectionMode)); }
+    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasSelection));
     partial void OnSidebarCollapsedChanged(bool value) { OnPropertyChanged(nameof(SidebarExpanded)); OnPropertyChanged(nameof(NavAlignment)); }
     partial void OnThumbSizeChanged(double value)
     {
@@ -213,7 +212,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         SidebarWidth = new GridLength(_sidebarCurrent);
     }
 
-    [RelayCommand] private void SelectAll() => SelectAllRequested?.Invoke();
+    [RelayCommand] private void SelectAll() => CheckAll();
     public void FocusSearch() => FocusSearchRequested?.Invoke();
 
     ShelfNodeVm? FindNode(ShelfNode shelf, bool expand)
@@ -279,7 +278,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         _loadCts?.Cancel();
         _loadCts = new CancellationTokenSource();
         var ct = _loadCts.Token;
-        _selected = new List<CardVm>();
+        _checked.Clear();
+        _active = null;
         SelectedCount = 0;
 
         string q = Search?.Trim() ?? "";
@@ -331,7 +331,12 @@ public sealed partial class LibraryViewModel : ObservableObject
         int total = all.Count;
         Cards.Clear();
         foreach (var o in all.Take(_limit))
-            Cards.Add(o is ShelfNode s ? new CardVm(s, _main.Covers, ThumbSize) : new CardVm((ComicRecord)o, _main.Covers, ThumbSize));
+        {
+            var card = o is ShelfNode s ? new CardVm(s, _main.Covers, ThumbSize) : new CardVm((ComicRecord)o, _main.Covers, ThumbSize);
+            card.AllowCheck = true;
+            card.CheckedChanged = OnCardChecked;
+            Cards.Add(card);
+        }
         HasMore = total > Cards.Count;
         CountText = total == 1 ? "1 item" : $"{total} items";
         MoreText = $"Show more ({total - Cards.Count} remaining)";
@@ -351,18 +356,19 @@ public sealed partial class LibraryViewModel : ObservableObject
         _ = RevealAsync(Cards.Concat(ContinueCards).ToList(), ct);
     }
 
-    /// <summary>Cards rise and fade in one after another (the first screenful only, so big libraries never feel slow).</summary>
+    /// <summary>Cards rise and fade in a few at a time (the first screenful only), so a whole view settles in well under a quarter second.</summary>
     static async Task RevealAsync(List<CardVm> cards, CancellationToken ct)
     {
         try
         {
-            await Task.Delay(30, ct);
+            // Wait until the new cards have actually been laid out, so even the first row animates.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             int i = 0;
             foreach (var c in cards)
             {
                 if (ct.IsCancellationRequested) return;
                 c.Shown = true;
-                if (i++ < 30) await Task.Delay(24, ct);
+                if (++i % 4 == 0 && i < 28) await Task.Delay(14, ct);
             }
         }
         catch (OperationCanceledException) { }
@@ -404,28 +410,75 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     // ------------------------------------------------------------------ selection & backdrop
-    public void SetSelection(IEnumerable<CardVm> selection)
+    /// <summary>The clicked card: shows its cover as the backdrop. Only ever one, and it is not "selected".</summary>
+    public void SetActive(CardVm? card)
     {
-        _selected = selection.ToList();
-        SelectedCount = _selected.Count;
+        _active = card;
         RaiseBackdrop();
-        if (DrawerOpen && _selected.Count == 1 && _selected[0].Comic != null) ShowDetails(_selected[0].Comic!);
+        if (DrawerOpen && card?.Comic != null) ShowDetails(card.Comic);
     }
 
-    public void ClearSelection() { _selected = new List<CardVm>(); SelectedCount = 0; }
+    void OnCardChecked(CardVm card)
+    {
+        if (_bulkChecking) return;
+        if (card.IsChecked) { if (!_checked.Contains(card)) _checked.Add(card); }
+        else _checked.Remove(card);
+        RefreshCheckState();
+    }
 
-    [RelayCommand] private void DeselectAll() => ClearSelectionRequested?.Invoke();
+    void RefreshCheckState()
+    {
+        SelectedCount = _checked.Count;
+        bool any = _checked.Count > 0;
+        foreach (var c in Cards) c.SelectionActive = any;
+        RaiseBackdrop();
+    }
+
+    void CheckAll()
+    {
+        _bulkChecking = true;
+        try
+        {
+            _checked.Clear();
+            foreach (var c in Cards) { c.IsChecked = true; _checked.Add(c); }
+        }
+        finally { _bulkChecking = false; }
+        RefreshCheckState();
+    }
+
+    void UncheckAll()
+    {
+        _bulkChecking = true;
+        try { foreach (var c in _checked) c.IsChecked = false; _checked.Clear(); }
+        finally { _bulkChecking = false; }
+        RefreshCheckState();
+    }
+
+    [RelayCommand] private void DeselectAll() => UncheckAll();
+    public void CheckEverything() => CheckAll();
+
+    /// <summary>Runs an action on one specific card (right-click), unless that card is part of the ticked set, in which case it acts on all of them.</summary>
+    public void RunOn(CardVm card, Action action)
+    {
+        _overrideTargets = card.IsChecked && _checked.Count > 0 ? null : new List<CardVm> { card };
+        try { action(); }
+        finally { _overrideTargets = null; }
+    }
 
     void RaiseBackdrop()
     {
-        var c = _selected.LastOrDefault()?.CoverComic
+        var c = _active?.CoverComic
+                ?? _checked.LastOrDefault()?.CoverComic
                 ?? ContinueCards.FirstOrDefault()?.CoverComic
                 ?? Cards.FirstOrDefault()?.CoverComic;
         BackdropRequested?.Invoke(c);
     }
 
-    List<ComicRecord> Targets() =>
-        _selected.SelectMany(c => c.Comic != null ? new[] { c.Comic } : c.Shelf!.AllComics()).Distinct().ToList();
+    List<ComicRecord> Targets()
+    {
+        IEnumerable<CardVm> cards = _overrideTargets ?? (_checked.Count > 0 ? _checked : (_active != null ? new List<CardVm> { _active } : new List<CardVm>()));
+        return cards.SelectMany(c => c.Comic != null ? new[] { c.Comic } : c.Shelf!.AllComics()).Distinct().ToList();
+    }
 
     // ------------------------------------------------------------------ opening
     public async void OpenCard(CardVm? card)
@@ -676,7 +729,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     public bool HandleEscape()
     {
         if (DrawerOpen) { CloseDrawer(); return true; }
-        if (SelectedCount > 0) { return false; }  // the view clears the ListBox selection
+        if (_checked.Count > 0) { UncheckAll(); return true; }
         return false;
     }
 }

@@ -161,7 +161,55 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Text="{Binding VersionText}" Classes="muted" HorizontalAlignment="Center" FontSize="12"/>
+        <!-- About -->
+        <Border Background="#171A1F" BorderBrush="#252932" BorderThickness="1" CornerRadius="14" Padding="26,22">
+          <StackPanel Spacing="18">
+            <Grid ColumnDefinitions="Auto,*">
+              <Image Source="avares://Panel/Assets/icon-256.png" Width="72" Height="72" Margin="0,0,20,0"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                <TextBlock Text="Panel" FontSize="24" FontWeight="Bold" Foreground="#F3EFE6"/>
+                <TextBlock Text="{Binding AppVersion, StringFormat='Version {0}'}" Foreground="#F1B93A" FontWeight="SemiBold"/>
+                <TextBlock Text="A fast, offline-first reader for comics and manga." Classes="muted" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Grid>
+            <Rectangle Height="1" Fill="#252932"/>
+
+            <StackPanel Spacing="6">
+              <TextBlock Text="YOUR PRIVACY" Classes="section"/>
+              <TextBlock Foreground="#CFCBC0" FontSize="13" TextWrapping="Wrap" LineHeight="20"
+                         Text="Your library, reading progress and bookmarks stay on this computer. Nothing is sent anywhere unless you turn on online title lookup, and then only series and file names are shared."/>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Text="SUPPORTED FORMATS" Classes="section"/>
+              <TextBlock Foreground="#CFCBC0" FontSize="13" TextWrapping="Wrap" LineHeight="20"
+                         Text="CBZ / ZIP, CBT / TAR, PDF, EPUB (image-based) and single JPEG, PNG, GIF, BMP and WEBP images. RAR and 7z are not supported yet."/>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Text="BUILT WITH" Classes="section"/>
+              <TextBlock Foreground="#CFCBC0" FontSize="13" TextWrapping="Wrap" LineHeight="20"
+                         Text="Avalonia UI · SkiaSharp · SharpCompress · PDFium (via Docnet.Core) · SQLite · CommunityToolkit.Mvvm · Inno Setup"/>
+              <TextBlock Foreground="#8A8F98" FontSize="12" Text="{Binding PlatformText}" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="CopyInfoButton" Classes="pill" Padding="14,8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{DynamicResource IconFile}" Width="14" Height="14"/>
+                  <TextBlock x:Name="CopyInfoText" Text="Copy system info"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="pill" Command="{Binding OpenLogsFolderCommand}" Padding="14,8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{DynamicResource IconFolder}" Width="14" Height="14"/>
+                  <TextBlock Text="Open logs folder"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
       </StackPanel>
     </ScrollViewer>
   </Grid>

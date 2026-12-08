@@ -177,20 +177,20 @@
   <Style Selector="ListBox.cards ListBoxItem"><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="Background" Value="Transparent"/></Style>
   <Style Selector="ListBox.cards ListBoxItem /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="CornerRadius" Value="14"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="Transparent"/></Style>
   <Style Selector="ListBox.cards ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#1FFFFFFF"/></Style>
-  <Style Selector="ListBox.cards ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2EF1B93A"/><Setter Property="BorderBrush" Value="#F1B93A"/></Style>
-  <Style Selector="ListBox.cards ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#3CF1B93A"/><Setter Property="BorderBrush" Value="#F1B93A"/></Style>
-  <Style Selector="ListBox.cards ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2EF1B93A"/><Setter Property="BorderBrush" Value="#F1B93A"/></Style>
+  <Style Selector="ListBox.cards ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#18FFFFFF"/><Setter Property="BorderBrush" Value="#3B414D"/></Style>
+  <Style Selector="ListBox.cards ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#22FFFFFF"/><Setter Property="BorderBrush" Value="#3B414D"/></Style>
+  <Style Selector="ListBox.cards ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#18FFFFFF"/><Setter Property="BorderBrush" Value="#3B414D"/></Style>
 
   <Style Selector="ProgressBar.cover"><Setter Property="MinHeight" Value="0"/><Setter Property="Height" Value="4"/><Setter Property="Foreground" Value="#F1B93A"/><Setter Property="Background" Value="#B3000000"/></Style>
 
   <!-- Library cards: rise and fade in when they appear (filters, search, folders) -->
   <Style Selector="StackPanel.card">
     <Setter Property="Opacity" Value="0"/>
-    <Setter Property="RenderTransform" Value="translate(0px, 18px)"/>
+    <Setter Property="RenderTransform" Value="translate(0px, 12px)"/>
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.4" Easing="CubicEaseOut"/>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.4" Easing="CubicEaseOut"/>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
       </Transitions>
     </Setter>
   </Style>
@@ -198,6 +198,37 @@
     <Setter Property="Opacity" Value="1"/>
     <Setter Property="RenderTransform" Value="translate(0px, 0px)"/>
   </Style>
+
+  <!-- Card checkboxes: appear on hover, and stay on every card once any is ticked -->
+  <Style Selector="ToggleButton.check">
+    <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="0"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Opacity" Value="0"/>
+    <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions></Setter>
+  </Style>
+  <Style Selector="ToggleButton.check /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#B3121417"/><Setter Property="BorderBrush" Value="#F3EFE6"/><Setter Property="BorderThickness" Value="2"/>
+    <Setter Property="CornerRadius" Value="12"/><Setter Property="Foreground" Value="#00000000"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="ToggleButton.check:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#CC2B2F37"/></Style>
+  <Style Selector="ToggleButton.check:checked /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F1B93A"/><Setter Property="BorderBrush" Value="#F1B93A"/><Setter Property="Foreground" Value="#121417"/></Style>
+  <Style Selector="ToggleButton.check:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F5C75C"/><Setter Property="Foreground" Value="#121417"/></Style>
+  <Style Selector="StackPanel.card:pointerover ToggleButton.check"><Setter Property="Opacity" Value="1"/></Style>
+  <Style Selector="StackPanel.card.checking ToggleButton.check"><Setter Property="Opacity" Value="1"/></Style>
+  <Style Selector="ToggleButton.check:checked"><Setter Property="Opacity" Value="1"/></Style>
+
+  <!-- Sidebar bottom buttons: identical size in both expanded and collapsed states -->
+  <Style Selector="Button.rail"><Setter Property="Padding" Value="12,11"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F3EFE6"/></Style>
+  <Style Selector="Button.rail /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#232831"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Foreground" Value="#F3EFE6"/></Style>
+  <Style Selector="Button.rail:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2F3541"/></Style>
+  <Style Selector="Button.rail:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2F3541"/></Style>
+  <Style Selector="Button.rail.active /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2C4A6E"/><Setter Property="Foreground" Value="#FFFFFF"/></Style>
+  <Style Selector="Button.rail.active:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#35598A"/></Style>
+  <Style Selector="Button.railp"><Setter Property="Padding" Value="12,11"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#FFFFFF"/></Style>
+  <Style Selector="Button.railp /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#C23B2E"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Foreground" Value="#FFFFFF"/></Style>
+  <Style Selector="Button.railp:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#D44A3C"/></Style>
+  <Style Selector="Button.railp:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#D44A3C"/></Style>
 
   <!-- Reader HUD -->
   <Style Selector="Border.hud">

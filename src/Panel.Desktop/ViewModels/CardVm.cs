@@ -44,6 +44,14 @@ public sealed partial class CardVm : ObservableObject
     /// <summary>Flips to true a moment after the card is created, which plays its fade-and-rise animation.</summary>
     [ObservableProperty] private bool _shown;
 
+    /// <summary>Ticked via the card's checkbox. This (not a plain click) is what multi-selection means.</summary>
+    [ObservableProperty] private bool _isChecked;
+    /// <summary>True on every card while at least one is ticked, so the checkboxes stay visible.</summary>
+    [ObservableProperty] private bool _selectionActive;
+    public bool AllowCheck { get; set; }
+    public Action<CardVm>? CheckedChanged { get; set; }
+    partial void OnIsCheckedChanged(bool value) => CheckedChanged?.Invoke(this);
+
     public string Title => Comic?.DisplayTitle ?? Shelf?.Name ?? "";
 
     public string Subtitle

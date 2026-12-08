@@ -29,6 +29,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ObservableCollection<SourceInfo> Sources { get; } = new();
     public bool HasSources => Sources.Count > 0;
     public string DataFolder => AppPaths.DataDir;
+    /// <summary>Plain-text summary for bug reports.</summary>
+    public string SystemInfo =>
+        $"Panel {AppVersion}\n" +
+        $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}\n" +
+        $".NET: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}\n" +
+        $"Rendering: {(RenderingPrefs.SoftwareRequested ? "software (compatibility mode)" : "graphics card")}\n" +
+        $"Comics in library: {_main.Store.AllComics.Count()}\n" +
+        $"Data folder: {AppPaths.DataDir}";
+    public string AppVersion => typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+    public string PlatformText => OsText + "  ·  " + RuntimeText;
+    public string OsText => System.Runtime.InteropServices.RuntimeInformation.OSDescription;
+    public string RuntimeText => System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
     public string VersionText => "Panel " + (typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
 
     public SettingsViewModel(MainViewModel main)
@@ -107,6 +119,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _main.ShowPromptAsync(Prompts.Info(n == 0 ? "Nothing was hidden" : "Hidden comics restored",
             n == 0 ? "You haven't removed anything from the library." : $"{n} comic(s) will reappear after a rescan.", "OK", false, 5));
         if (n > 0) await _main.Library.RescanAsync();
+    }
+
+    [RelayCommand]
+    private void OpenLogsFolder()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppPaths.LogDir) { UseShellExecute = true }); }
+        catch { }
     }
 
     [RelayCommand] private void OpenDataFolder() => _main.Platform.RevealInFileManager(AppPaths.DbPath);

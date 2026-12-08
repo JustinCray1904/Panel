@@ -29,6 +29,12 @@ To add them later, move the extensions in `Formats.cs` and add a `PageSource`.
 
 Titles are tidied for display ("Overgeared (Team Argo) #228 – Chapter 228" shows as **Overgeared**, with "Chapter 228" on the line below). Turn this off in Settings.
 
+## Selecting comics
+
+Clicking a comic makes it the *active* card: it just shows its cover as the background. To select comics, tick the
+checkbox in a card's corner (it appears on hover, and on every card once any is ticked). The bar at the bottom then
+offers Select all, Mark read, Favorite and a More menu. Ctrl+A ticks everything in view; Esc unticks.
+
 ## Keyboard shortcuts (reader)
 
 Press `?` in the reader for the full list. Highlights: arrows / A D turn pages, Space scrolls then turns,

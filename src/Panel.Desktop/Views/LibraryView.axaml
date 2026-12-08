@@ -4,7 +4,7 @@
              x:Class="PanelApp.Desktop.Views.LibraryView">
   <UserControl.Resources>
     <DataTemplate x:Key="CardTemplate">
-      <StackPanel Classes="card" Classes.shown="{Binding Shown}" Width="{Binding CardWidth}" Spacing="9" Background="Transparent"
+      <StackPanel Classes="card" Classes.shown="{Binding Shown}" Classes.checking="{Binding SelectionActive}" Width="{Binding CardWidth}" Spacing="9" Background="Transparent"
                   RenderOptions.BitmapInterpolationMode="HighQuality">
         <Grid Height="{Binding CoverHeight}">
           <!-- peeking cards behind a series stack -->
@@ -40,7 +40,7 @@
               </Border>
               <!-- favorite -->
               <Border IsVisible="{Binding IsFavorite}" Background="#CC121417" CornerRadius="11" Width="22" Height="22"
-                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,0,14">
                 <PathIcon Data="{DynamicResource IconStar}" Width="12" Height="12" Foreground="#F1B93A"/>
               </Border>
               <!-- cannot open -->
@@ -51,6 +51,12 @@
                   <TextBlock Text="Can't open" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                 </StackPanel>
               </Border>
+              <!-- ticked: gold ring + tint, and the checkbox itself -->
+              <Border IsVisible="{Binding IsChecked}" Background="#26F1B93A" BorderBrush="#F1B93A" BorderThickness="3" CornerRadius="10" IsHitTestVisible="False"/>
+              <ToggleButton Classes="check" IsVisible="{Binding AllowCheck}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Select">
+                <PathIcon Data="{DynamicResource IconCheck}" Width="12" Height="12"/>
+              </ToggleButton>
             </Grid>
           </Border>
         </Grid>
@@ -113,13 +119,13 @@
           </Grid>
 
           <StackPanel Grid.Row="1" Margin="10,2,10,10" Spacing="3">
-            <Button Classes="nav" Classes.active="{Binding IsHome}" Command="{Binding GoHomeCommand}" HorizontalContentAlignment="{Binding NavAlignment}" ToolTip.Tip="Home">
+            <Button Classes="nav" Height="44" Classes.active="{Binding IsHome}" Command="{Binding GoHomeCommand}" HorizontalContentAlignment="{Binding NavAlignment}" ToolTip.Tip="Home">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <PathIcon Data="{DynamicResource IconHome}" Width="17" Height="17"/>
                 <TextBlock Text="Home" FontWeight="SemiBold" IsVisible="{Binding SidebarExpanded}"/>
               </StackPanel>
             </Button>
-            <Button Classes="nav" Classes.active="{Binding IsAll}" Command="{Binding GoAllCommand}" HorizontalContentAlignment="{Binding NavAlignment}" ToolTip.Tip="All comics">
+            <Button Classes="nav" Height="44" Classes.active="{Binding IsAll}" Command="{Binding GoAllCommand}" HorizontalContentAlignment="{Binding NavAlignment}" ToolTip.Tip="All comics">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <PathIcon Data="{DynamicResource IconGrid}" Width="17" Height="17"/>
                 <TextBlock Text="All comics" FontWeight="SemiBold" IsVisible="{Binding SidebarExpanded}"/>
@@ -147,21 +153,21 @@
           </Grid>
 
           <StackPanel Grid.Row="3" Margin="10,8,10,14" Spacing="6">
-            <Button Classes="primary" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Add folder">
+            <Button Classes="railp" Height="44" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Add folder">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{DynamicResource IconPlus}" Width="15" Height="15"/>
+                <PathIcon Data="{DynamicResource IconPlus}" Width="17" Height="17"/>
                 <TextBlock Text="Add folder" FontWeight="SemiBold" IsVisible="{Binding SidebarExpanded}"/>
               </StackPanel>
             </Button>
-            <Button Classes="pill" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Open a file">
+            <Button Classes="rail" Height="44" Command="{Binding OpenFileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Open a file">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{DynamicResource IconFile}" Width="14" Height="14"/>
+                <PathIcon Data="{DynamicResource IconFile}" Width="17" Height="17"/>
                 <TextBlock Text="Open a file" IsVisible="{Binding SidebarExpanded}"/>
               </StackPanel>
             </Button>
-            <Button Classes="ghost" Classes.active="{Binding SettingsOpen}" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Settings">
+            <Button Classes="rail" Classes.active="{Binding SettingsOpen}" Height="44" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Settings">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{DynamicResource IconSettings}" Width="15" Height="15"/>
+                <PathIcon Data="{DynamicResource IconSettings}" Width="17" Height="17"/>
                 <TextBlock Text="Settings" IsVisible="{Binding SidebarExpanded}"/>
               </StackPanel>
             </Button>
@@ -227,7 +233,7 @@
             <StackPanel Margin="26,6,26,110" Spacing="14">
               <TextBlock Text="LIBRARY" Classes="section" Margin="4,0,0,0" IsVisible="{Binding ShowBrowseLabel}"/>
               <ListBox x:Name="CardList" Classes="cards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}"
-                       SelectionMode="{Binding ListSelectionMode}"
+                       SelectionMode="Single"
                        ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
               </ListBox>
@@ -267,7 +273,7 @@
               <Border Background="#2EF1B93A" CornerRadius="11" Padding="13,7" Margin="0,0,6,0">
                 <TextBlock Text="{Binding SelectedCount, StringFormat='{}{0} selected'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#F1B93A"/>
               </Border>
-              <Button Classes="ghost" Command="{Binding SelectAllCommand}" Padding="12,8" ToolTip.Tip="Select everything in this view (Ctrl+A)">
+              <Button Classes="ghost" Command="{Binding SelectAllCommand}" Padding="12,8" ToolTip.Tip="Tick every comic in this view (Ctrl+A)">
                 <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconSelect}" Width="14" Height="14"/><TextBlock Text="Select all"/></StackPanel>
               </Button>
               <Button Classes="ghost" Command="{Binding MarkReadCommand}" Padding="12,8">
@@ -280,7 +286,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{DynamicResource IconMore}" Width="14" Height="14"/><TextBlock Text="More"/></StackPanel>
               </Button>
               <Rectangle Width="1" Height="22" Fill="#2B2F37" Margin="6,0"/>
-              <Button Classes="icon" Command="{Binding DeselectAllCommand}" ToolTip.Tip="Clear selection (Esc)">
+              <Button Classes="icon" Command="{Binding DeselectAllCommand}" ToolTip.Tip="Untick everything (Esc)">
                 <PathIcon Data="{DynamicResource IconClose}" Width="13" Height="13"/>
               </Button>
             </StackPanel>
