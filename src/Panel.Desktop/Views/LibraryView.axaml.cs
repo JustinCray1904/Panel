@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
@@ -17,7 +18,6 @@ public partial class LibraryView : UserControl
     readonly DispatcherTimer _backdropTimer;
     ComicRecord? _pendingBackdrop;
     int _backdropToken;
-    bool _useA = true;
     bool _hooked;
     string? _backdropHash;
     int _fadeToken;
